@@ -88,7 +88,27 @@ SEED = {
 
 COOKIE = "clause_session"
 SESSION_RE = re.compile(r"^[A-Za-z0-9_-]{20,64}$")
-STORE = open_store()
+
+
+class LazyStore:
+    """Built on first use, never at import: a store fault may cost a case, not the app."""
+
+    def __init__(self) -> None:
+        self._store = None
+
+    def _get(self):
+        if self._store is None:
+            try:
+                self._store = open_store()
+            except Exception as exc:  # noqa: BLE001 - any construction fault degrades
+                raise StoreError(str(exc)) from exc
+        return self._store
+
+    def __getattr__(self, name):
+        return getattr(self._get(), name)
+
+
+STORE = LazyStore()
 
 
 def seeded() -> FactSet:

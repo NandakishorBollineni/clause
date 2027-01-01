@@ -192,8 +192,11 @@ class PostgresStore(Store):
     """The deployed store. Neon through Vercel, reached over the pooled URL."""
 
     def __init__(self, url: str) -> None:
+        # Constructing the store must never touch the network: on a serverless host
+        # the store is built at import time, and an unreachable database there would
+        # take down every route instead of degrading one.
         self.url = url
-        self._init()
+        self._schema_ready = False
 
     def _connect(self):
         try:
@@ -205,7 +208,9 @@ class PostgresStore(Store):
         except Exception as exc:  # pragma: no cover - network/credential failure
             raise StoreError(str(exc)) from exc
 
-    def _init(self) -> None:
+    def _ensure_schema(self) -> None:
+        if self._schema_ready:
+            return
         with self._connect() as conn:
             with conn.cursor() as cur:
                 cur.execute(
@@ -227,8 +232,10 @@ class PostgresStore(Store):
                     "CREATE INDEX IF NOT EXISTS case_events_case ON case_events(case_id, event_id)"
                 )
             conn.commit()
+        self._schema_ready = True
 
     def load(self, case_id: str) -> FactSet | None:
+        self._ensure_schema()
         with self._connect() as conn:
             with conn.cursor() as cur:
                 cur.execute("SELECT facts FROM cases WHERE case_id = %s", (case_id,))
@@ -239,6 +246,7 @@ class PostgresStore(Store):
         return load_facts(raw if isinstance(raw, str) else json.dumps(raw))
 
     def save(self, case_id: str, facts: FactSet) -> None:
+        self._ensure_schema()
         now = utc_now()
         with self._connect() as conn:
             with conn.cursor() as cur:
@@ -252,12 +260,14 @@ class PostgresStore(Store):
             conn.commit()
 
     def drop(self, case_id: str) -> None:
+        self._ensure_schema()
         with self._connect() as conn:
             with conn.cursor() as cur:
                 cur.execute("DELETE FROM cases WHERE case_id = %s", (case_id,))
             conn.commit()
 
     def log(self, case_id: str, kind: str, detail: dict[str, Any] | None = None) -> None:
+        self._ensure_schema()
         with self._connect() as conn:
             with conn.cursor() as cur:
                 cur.execute(
@@ -268,6 +278,7 @@ class PostgresStore(Store):
             conn.commit()
 
     def events(self, case_id: str, limit: int = 20) -> list[dict[str, Any]]:
+        self._ensure_schema()
         with self._connect() as conn:
             with conn.cursor() as cur:
                 cur.execute(

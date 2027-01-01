@@ -115,11 +115,11 @@ def test_open_store_uses_the_sqlite_path_from_the_environment(tmp_path, monkeypa
 def test_open_store_picks_postgres_when_a_database_url_is_set(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql://user:pass@example.invalid/db")
     reset_store_cache()
-    with pytest.raises(Exception):
-        # No network here: the point is that the URL selects the Postgres backend,
-        # not that an unreachable host succeeds.
-        store = open_store()
-        store.healthy()
+    store = open_store()
+    assert store.backend() == "postgres"
+    # No network here: an unreachable host reports unhealthy rather than raising
+    # out of the health check.
+    assert store.healthy() is False
     reset_store_cache()
 
 
@@ -128,3 +128,14 @@ def test_store_error_is_a_runtime_error(tmp_path):
     store.path = str(tmp_path / "missing-dir" / "nested" / "cases.db")
     with pytest.raises(StoreError):
         store.load("case-a")
+
+
+def test_building_a_postgres_store_does_not_connect(monkeypatch):
+    """On a serverless host the store is built at import; that must not raise."""
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:pass@127.0.0.1:1/db")
+    reset_store_cache()
+    store = open_store()
+    assert store.backend() == "postgres"
+    with pytest.raises(StoreError):
+        store.load("case-a")
+    reset_store_cache()
