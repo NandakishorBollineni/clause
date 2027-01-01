@@ -47,3 +47,9 @@ PDF and the stored highlight boxes on every run.
 - Bilingual is partial: fact labels and condition statements switch to Hindi, the banners and
   headings are still English.
 - No deployment yet; no video; no README for submission.
+
+## 2 January, 00:55 IST - what is live
+
+The deployed app stores cases in Postgres (Neon, SQL over HTTPS), gives each visitor
+their own case behind an opaque cookie, and turns a recorded question into an editable
+review before any rule runs. /api/health reports the store backend and whether it answers.
