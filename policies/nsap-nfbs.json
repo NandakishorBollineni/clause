@@ -1,0 +1,175 @@
+{
+  "scheme_id": "nsap-nfbs",
+  "scheme_name": "National Family Benefit Scheme (NFBS)",
+  "scheme_name_hi": "राष्ट्रीय परिवार सहायता योजना",
+  "jurisdiction": "IN",
+  "administering_agency": "Ministry of Rural Development, Government of India",
+  "benefit": {
+    "type": "one_time_cash",
+    "amount_inr": 20000,
+    "note": "one-time lumpsum assistance"
+  },
+  "source": {
+    "source_id": "nsap-manual-2014",
+    "title": "District Manual - National Social Assistance Programme (NSAP)",
+    "publisher": "Department of Administrative Reforms and Public Grievances, Government of India",
+    "url": "https://www.darpg.gov.in/static/uploads/2025/11/975a3176ba15ae86b7ef5407be3c4504.pdf",
+    "retrieved_at": "2027-01-01T23:57:50+05:30",
+    "sha256": "cb6c9f287ba060d6137150d4357341fa39847ed5d95c91f53ff5718c6948efc5",
+    "pages": 20,
+    "document_note": "Manual prepared with MoRD inputs; states it was updated in 2014 and defers to nsap.nic.in guidelines for current rates."
+  },
+  "corroboration": [
+    {
+      "title": "PIB press note on NSAP (rates and eligibility, current)",
+      "url": "https://www.pib.gov.in/PressNoteDetails.aspx?ModuleId=3&NoteId=155928&lang=2&reg=3",
+      "checked_at": "2027-01-01T23:57:50+05:30",
+      "agrees_on": "IGNWPS is widows aged 40-79 with Rs.300/month central assistance, Rs.500 for 80+; IGNOAPS 60-79 Rs.200, 80+ Rs.500"
+    }
+  ],
+  "version": {
+    "label": "v1-draft",
+    "status": "draft",
+    "reviewer": null,
+    "approved_at": null,
+    "supersedes": null
+  },
+  "clauses": [
+    {
+      "page": 6,
+      "quote": "Bereaved households that have lost the bread-winner in the age group of 18 to 59 years of the family falling in the BPL category are given one-time lumpsum assistance of Rs.20,000",
+      "boxes": [
+        [
+          201.6,
+          273.34,
+          511.94,
+          282.72
+        ],
+        [
+          201.6,
+          288.34,
+          511.95,
+          297.72
+        ],
+        [
+          201.6,
+          303.46,
+          418.67,
+          312.83
+        ]
+      ],
+      "lines": [
+        "Bereaved households that have lost the bread-winner in the age",
+        "group of 18 to 59 years of the family falling in the BPL category are",
+        "given one-time lumpsum assistance of Rs.20,000"
+      ],
+      "clause_id": "nfbs.c1.loss_and_age",
+      "source_id": "nsap-manual-2014"
+    },
+    {
+      "page": 6,
+      "quote": "Bread-winner is defined as either a male or female adult on whose income family subsistence is dependent.",
+      "boxes": [
+        [
+          201.6,
+          319.3,
+          511.94,
+          328.67
+        ],
+        [
+          201.6,
+          334.3,
+          383.82,
+          343.67
+        ]
+      ],
+      "lines": [
+        "Bread-winner is defined as either a male or female adult on whose",
+        "income family subsistence is dependent."
+      ],
+      "clause_id": "nfbs.c2.breadwinner_definition",
+      "source_id": "nsap-manual-2014"
+    },
+    {
+      "page": 6,
+      "quote": "The family benefit is paid to the surviving member of the household of the deceased poor, who after local inquiry, is found to be the head of the household",
+      "boxes": [
+        [
+          201.6,
+          350.13,
+          511.89,
+          359.51
+        ],
+        [
+          201.6,
+          365.14,
+          511.86,
+          374.52
+        ],
+        [
+          201.6,
+          380.26,
+          301.39,
+          389.64
+        ]
+      ],
+      "lines": [
+        "The family benefit is paid to the surviving member of the household",
+        "of the deceased poor, who after local inquiry, is found to be the",
+        "head of the household"
+      ],
+      "clause_id": "nfbs.c3.payee",
+      "source_id": "nsap-manual-2014"
+    }
+  ],
+  "conditions": [
+    {
+      "condition_id": "nfbs.death",
+      "kind": "required",
+      "statement": "The household has lost its bread-winner: an adult on whose income the family depends.",
+      "fields": [
+        "breadwinner_deceased"
+      ],
+      "reason": "no_death_of_breadwinner",
+      "clause_id": "nfbs.c2.breadwinner_definition"
+    },
+    {
+      "condition_id": "nfbs.age_at_death",
+      "kind": "required",
+      "statement": "The bread-winner was aged 18 to 59 years at death.",
+      "fields": [
+        "breadwinner_age_at_death"
+      ],
+      "operator": "between_inclusive",
+      "value": [
+        18,
+        59
+      ],
+      "reason": "age_at_death_outside_18_59",
+      "clause_id": "nfbs.c1.loss_and_age"
+    },
+    {
+      "condition_id": "nfbs.bpl",
+      "kind": "required",
+      "statement": "The family falls in the Below Poverty Line category.",
+      "fields": [
+        "bpl_status"
+      ],
+      "reason": "not_bpl",
+      "clause_id": "nfbs.c1.loss_and_age"
+    },
+    {
+      "condition_id": "nfbs.payee",
+      "kind": "informational",
+      "statement": "The benefit is paid to the surviving head of the deceased's household.",
+      "fields": [
+        "applicant_is_surviving_head"
+      ],
+      "clause_id": "nfbs.c3.payee"
+    }
+  ],
+  "notes": [
+    "Clause text and highlight boxes were extracted programmatically from the pinned PDF (page 6, printed page 2, Table 1).",
+    "The manual gives no income threshold for BPL; BPL status is a list-based fact, not a computed one."
+  ]
+}
