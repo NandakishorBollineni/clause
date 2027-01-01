@@ -1,0 +1,68 @@
+{
+  "transcript": "मेरे पति की मृत्यु हो गई है। मेरे दो बच्चे हैं। मुझे कौन सी सहायता मिल सकती है?",
+  "translation": "My husband has passed away. I have two children. What help can I get?",
+  "fields": [
+    {
+      "field": "bpl_status",
+      "label_en": "Is the family on the Below Poverty Line list?",
+      "value": null,
+      "confidence": null,
+      "quote": null,
+      "required": true,
+      "confirmed": false
+    },
+    {
+      "field": "breadwinner_age_at_death",
+      "label_en": "How old was the bread-winner at death?",
+      "value": null,
+      "confidence": null,
+      "quote": null,
+      "required": true,
+      "confirmed": false
+    },
+    {
+      "field": "breadwinner_deceased",
+      "label_en": "Has the family's bread-winner died?",
+      "value": true,
+      "confidence": 0.95,
+      "quote": "मेरे पति की मृत्यु हो गई है",
+      "required": true,
+      "confirmed": false
+    },
+    {
+      "field": "applicant_is_widow",
+      "label_en": "Is the applicant widowed?",
+      "value": true,
+      "confidence": 0.95,
+      "quote": "मेरे पति की मृत्यु हो गई है",
+      "required": false,
+      "confirmed": false
+    },
+    {
+      "field": "children_count",
+      "label_en": "How many children are in the household?",
+      "value": 2,
+      "confidence": 0.95,
+      "quote": "मेरे दो बच्चे हैं",
+      "required": false,
+      "confirmed": false
+    }
+  ],
+  "questions": [
+    "How old was the bread-winner at death?",
+    "क्या आपका परिवार बीपीएल (गरीबी रेखा से नीचे) श्रेणी में आता है या आपके पास बीपीएल राशन कार्ड है?",
+    "जब आपके पति की मृत्यु हुई तब उनकी उम्र क्या थी?"
+  ],
+  "missing": [
+    "bpl_status",
+    "breadwinner_age_at_death"
+  ],
+  "unconfirmed": [
+    "breadwinner_deceased"
+  ],
+  "blocked_on": [
+    "bpl_status",
+    "breadwinner_age_at_death",
+    "breadwinner_deceased"
+  ]
+}

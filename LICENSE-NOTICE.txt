@@ -1,0 +1,5 @@
+Copyright (c) 2027 Bollineni Nanda Kishor. All rights reserved.
+
+This repository is publicly viewable because the hackathon it is entered in requires the code
+to be accessible to judges. Viewing and evaluation for judging are permitted; no other licence
+is granted.
