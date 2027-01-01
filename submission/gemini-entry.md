@@ -46,6 +46,14 @@ Under the hood: a FastAPI app on Vercel, cases stored in Postgres (Neon) behind 
 session cookie, an append-only event log per case, 99 tests including a 200-case evaluation
 suite, and no API key in the browser.
 
+The limit, stated plainly: the policy is encoded and machine-checked, but it is not yet
+signed off by a caseworker, so the app labels every page "demo on a draft policy" and runs
+the rules with the approval gate off. The sign-off step exists in the product because a
+system that decides about a person's benefits should not be the thing that certifies its own
+reading of the law. What is verified: tools/verify_clauses.py checks every clause quote
+against the text of the pinned PDF page, in order, and reports five of five clauses verbatim
+across the three policies.
+
 ## 3. Live working app URL (required)
 
 https://clause-virid.vercel.app
@@ -57,6 +65,12 @@ https://github.com/NandakishorBollineni/clause
 README covers setup, the policy format, how to run the tests and how the Gemini path is
 configured. Licence notice: viewable for judging only, all other rights reserved. The
 submission guide states entrants keep 100% ownership, so this is compatible.
+
+### Limits and verification, in one line for the form if there is a field for it
+
+Encoded and machine-checked, not yet caseworker-approved: every clause quote is verified
+verbatim against the pinned DRAPG page by tools/verify_clauses.py (5 of 5 clauses, 2 January
+2027), and the app says "draft policy" on every page until a human signs.
 
 ## 5. Public demo video link (required, 60-120s, English, YouTube/Vimeo/Loom)
 
