@@ -1,0 +1,96 @@
+{
+  "scheme_id": "nsap-ignoaps",
+  "scheme_name": "Indira Gandhi National Old Age Pension Scheme (IGNOAPS)",
+  "scheme_name_hi": "इंदिरा गांधी राष्ट्रीय वृद्धावस्था पेंशन योजना",
+  "jurisdiction": "IN",
+  "administering_agency": "Ministry of Rural Development, Government of India",
+  "benefit": {
+    "type": "monthly_pension",
+    "amount_inr": 200,
+    "enhanced_above_age": 80,
+    "enhanced_amount_inr": 500,
+    "note": "central assistance; states may add a top-up"
+  },
+  "source": {
+    "source_id": "nsap-manual-2014",
+    "title": "District Manual - National Social Assistance Programme (NSAP)",
+    "publisher": "Department of Administrative Reforms and Public Grievances, Government of India",
+    "url": "https://www.darpg.gov.in/static/uploads/2025/11/975a3176ba15ae86b7ef5407be3c4504.pdf",
+    "retrieved_at": "2027-01-01T23:57:50+05:30",
+    "sha256": "cb6c9f287ba060d6137150d4357341fa39847ed5d95c91f53ff5718c6948efc5",
+    "pages": 20,
+    "document_note": "Manual prepared with MoRD inputs; states it was updated in 2014 and defers to nsap.nic.in guidelines for current rates."
+  },
+  "corroboration": [
+    {
+      "title": "PIB press note on NSAP (rates and eligibility, current)",
+      "url": "https://www.pib.gov.in/PressNoteDetails.aspx?ModuleId=3&NoteId=155928&lang=2&reg=3",
+      "checked_at": "2027-01-01T23:57:50+05:30",
+      "agrees_on": "IGNWPS is widows aged 40-79 with Rs.300/month central assistance, Rs.500 for 80+; IGNOAPS 60-79 Rs.200, 80+ Rs.500"
+    }
+  ],
+  "version": {
+    "label": "v1-draft",
+    "status": "draft",
+    "reviewer": null,
+    "approved_at": null,
+    "supersedes": null
+  },
+  "clauses": [
+    {
+      "page": 6,
+      "quote": "A monthly pension of Rs.200 is provided to all persons of 60-79years from the Below Poverty Line (BPL) families. For persons above the age of 80 years, the pension amount is Rs.500.",
+      "boxes": [
+        [
+          201.6,
+          118.9,
+          511.99,
+          128.28
+        ],
+        [
+          201.6,
+          133.9,
+          511.97,
+          143.28
+        ],
+        [
+          201.6,
+          149.02,
+          410.94,
+          158.39
+        ]
+      ],
+      "lines": [
+        "A monthly pension of Rs.200 is provided to all persons of 60-79years",
+        "from the Below Poverty Line (BPL) families. For persons above the",
+        "age of 80 years, the pension amount is Rs.500."
+      ],
+      "clause_id": "ignoaps.c1.age_and_bpl",
+      "source_id": "nsap-manual-2014"
+    }
+  ],
+  "conditions": [
+    {
+      "condition_id": "ignoaps.age",
+      "kind": "required",
+      "statement": "The applicant is aged 60 years or older.",
+      "fields": [
+        "applicant_age"
+      ],
+      "operator": "gte",
+      "value": 60,
+      "reason": "under_60",
+      "clause_id": "ignoaps.c1.age_and_bpl"
+    },
+    {
+      "condition_id": "ignoaps.bpl",
+      "kind": "required",
+      "statement": "The family falls in the Below Poverty Line category.",
+      "fields": [
+        "bpl_status"
+      ],
+      "reason": "not_bpl",
+      "clause_id": "ignoaps.c1.age_and_bpl"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+[project]
+name = "app"
+version = "0.1.0"
+dependencies = [ "fastapi==0.162.5", "uvicorn[standard]", "pydantic==2.14.4", "pillow", "python-multipart" ]
+requires-python = "~=3.12.0"

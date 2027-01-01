@@ -1,0 +1,109 @@
+{
+  "scheme_id": "nsap-ignwps",
+  "scheme_name": "Indira Gandhi National Widow Pension Scheme (IGNWPS)",
+  "scheme_name_hi": "इंदिरा गांधी राष्ट्रीय विधवा पेंशन योजना",
+  "jurisdiction": "IN",
+  "administering_agency": "Ministry of Rural Development, Government of India",
+  "benefit": {
+    "type": "monthly_pension",
+    "amount_inr": 300,
+    "enhanced_above_age": 80,
+    "enhanced_amount_inr": 500,
+    "note": "central assistance; states may add a top-up"
+  },
+  "source": {
+    "source_id": "nsap-manual-2014",
+    "title": "District Manual - National Social Assistance Programme (NSAP)",
+    "publisher": "Department of Administrative Reforms and Public Grievances, Government of India",
+    "url": "https://www.darpg.gov.in/static/uploads/2025/11/975a3176ba15ae86b7ef5407be3c4504.pdf",
+    "retrieved_at": "2027-01-01T23:57:50+05:30",
+    "sha256": "cb6c9f287ba060d6137150d4357341fa39847ed5d95c91f53ff5718c6948efc5",
+    "pages": 20,
+    "document_note": "Manual prepared with MoRD inputs; states it was updated in 2014 and defers to nsap.nic.in guidelines for current rates."
+  },
+  "corroboration": [
+    {
+      "title": "PIB press note on NSAP (rates and eligibility, current)",
+      "url": "https://www.pib.gov.in/PressNoteDetails.aspx?ModuleId=3&NoteId=155928&lang=2&reg=3",
+      "checked_at": "2027-01-01T23:57:50+05:30",
+      "agrees_on": "IGNWPS is widows aged 40-79 with Rs.300/month central assistance, Rs.500 for 80+; IGNOAPS 60-79 Rs.200, 80+ Rs.500"
+    }
+  ],
+  "version": {
+    "label": "v1-draft",
+    "status": "draft",
+    "reviewer": null,
+    "approved_at": null,
+    "supersedes": null
+  },
+  "clauses": [
+    {
+      "page": 6,
+      "quote": "In this scheme, BPL widows aged 40-79 years are entitled to a monthly pension of Rs.300, which is enhanced to Rs.500 for the widows above 80 years.",
+      "boxes": [
+        [
+          201.6,
+          165.34,
+          511.87,
+          174.71
+        ],
+        [
+          201.6,
+          180.34,
+          511.85,
+          189.71
+        ],
+        [
+          201.6,
+          195.46,
+          307.57,
+          204.83
+        ]
+      ],
+      "lines": [
+        "In this scheme, BPL widows aged 40-79 years are entitled to a",
+        "monthly pension of Rs.300, which is enhanced to Rs.500 for the",
+        "widows above 80 years."
+      ],
+      "clause_id": "ignwps.c1.age_and_bpl",
+      "source_id": "nsap-manual-2014"
+    }
+  ],
+  "conditions": [
+    {
+      "condition_id": "ignwps.widow",
+      "kind": "required",
+      "statement": "The applicant is a widow.",
+      "fields": [
+        "applicant_is_widow"
+      ],
+      "reason": "not_a_widow",
+      "clause_id": "ignwps.c1.age_and_bpl"
+    },
+    {
+      "condition_id": "ignwps.age",
+      "kind": "required",
+      "statement": "The applicant is aged 40 to 79 years.",
+      "fields": [
+        "applicant_age"
+      ],
+      "operator": "between_inclusive",
+      "value": [
+        40,
+        79
+      ],
+      "reason": "age_outside_40_79",
+      "clause_id": "ignwps.c1.age_and_bpl"
+    },
+    {
+      "condition_id": "ignwps.bpl",
+      "kind": "required",
+      "statement": "The family falls in the Below Poverty Line category.",
+      "fields": [
+        "bpl_status"
+      ],
+      "reason": "not_bpl",
+      "clause_id": "ignwps.c1.age_and_bpl"
+    }
+  ]
+}

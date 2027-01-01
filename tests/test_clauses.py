@@ -22,9 +22,12 @@ def norm(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().lower()
 
 
-@pytest.fixture(scope="module")
-def policy():
-    return load_policy(str(ROOT / "policies" / "nsap-nfbs.json"))
+POLICY_FILES = sorted((ROOT / "policies").glob("*.json"))
+
+
+@pytest.fixture(scope="module", params=POLICY_FILES, ids=lambda p: p.stem)
+def policy(request):
+    return load_policy(str(request.param))
 
 
 def test_pinned_pdf_hash_matches_record(policy):
@@ -32,21 +35,19 @@ def test_pinned_pdf_hash_matches_record(policy):
     assert digest == policy.source["sha256"]
 
 
-@pytest.mark.parametrize("clause_id", ["nfbs.c1.loss_and_age",
-                                       "nfbs.c2.breadwinner_definition",
-                                       "nfbs.c3.payee"])
-def test_boxes_contain_exactly_the_quoted_words(policy, clause_id):
-    clause = policy.clause(clause_id)
-    words = page_words(str(PDF), clause.page)
-    inside = []
-    for box in clause.boxes:
-        x0, y0, x1, y1 = box
-        picked = [w for w in words
-                  if x0 - 1 <= (w["x0"] + w["x1"]) / 2 <= x1 + 1
-                  and y0 - 1 <= (w["y0"] + w["y1"]) / 2 <= y1 + 1]
-        picked.sort(key=lambda w: (round(w["y0"], 1), w["x0"]))
-        inside.append(" ".join(w["text"] for w in picked))
-    assert norm(" ".join(inside)) == norm(clause.quote)
+def test_boxes_contain_exactly_the_quoted_words(policy):
+    for clause_id in policy.clauses:
+        clause = policy.clause(clause_id)
+        words = page_words(str(PDF), clause.page)
+        inside = []
+        for box in clause.boxes:
+            x0, y0, x1, y1 = box
+            picked = [w for w in words
+                      if x0 - 1 <= (w["x0"] + w["x1"]) / 2 <= x1 + 1
+                      and y0 - 1 <= (w["y0"] + w["y1"]) / 2 <= y1 + 1]
+            picked.sort(key=lambda w: (round(w["y0"], 1), w["x0"]))
+            inside.append(" ".join(w["text"] for w in picked))
+        assert norm(" ".join(inside)) == norm(clause.quote), clause_id
 
 
 def test_every_condition_cites_a_clause_with_a_page(policy):
@@ -58,6 +59,6 @@ def test_every_condition_cites_a_clause_with_a_page(policy):
 
 
 def test_quote_is_not_invented_for_the_wrong_page(policy):
-    clause = policy.clause("nfbs.c1.loss_and_age")
+    clause = list(policy.clauses.values())[0]
     other_page_text = norm(" ".join(w["text"] for w in page_words(str(PDF), 7)))
     assert norm(clause.quote) not in other_page_text

@@ -17,6 +17,7 @@ FIELDS = [
     "bpl_status",
     "children_count",
     "state_or_region",
+    "applicant_age",
 ]
 
 
@@ -24,6 +25,7 @@ class ExtractedFact(BaseModel):
     field: Literal[
         "breadwinner_deceased", "breadwinner_age_at_death", "applicant_is_widow",
         "applicant_is_surviving_head", "bpl_status", "children_count", "state_or_region",
+        "applicant_age",
     ]
     value: Optional[bool | int | str] = None
     confidence: float = Field(ge=0.0, le=1.0)
@@ -39,7 +41,7 @@ class ExtractedFact(BaseModel):
         if name in {"breadwinner_deceased", "applicant_is_widow", "applicant_is_surviving_head", "bpl_status"}:
             if not isinstance(value, bool):
                 raise ValueError(f"{name} must be true or false")
-        elif name in {"breadwinner_age_at_death", "children_count"}:
+        elif name in {"breadwinner_age_at_death", "children_count", "applicant_age"}:
             if isinstance(value, bool) or not isinstance(value, int):
                 raise ValueError(f"{name} must be a whole number")
             if not 0 <= value <= 120:

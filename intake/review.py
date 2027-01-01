@@ -20,6 +20,7 @@ FIELD_LABELS = {
     "bpl_status": ("Is the family on the Below Poverty Line list?", "क्या परिवार बीपीएल सूची में है?"),
     "children_count": ("How many children are in the household?", "परिवार में कितने बच्चे हैं?"),
     "state_or_region": ("Which state do you live in?", "आप किस राज्य में रहते हैं?"),
+    "applicant_age": ("How old is the applicant?", "आवेदक की उम्र कितनी है?"),
 }
 
 
