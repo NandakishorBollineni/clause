@@ -13,6 +13,7 @@ import json
 import os
 import secrets
 import sqlite3
+import tempfile
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
@@ -21,6 +22,22 @@ from typing import Any
 from engine.model import FactSet
 
 DEFAULT_SQLITE = "var/cases.db"
+
+
+def default_sqlite_path() -> str:
+    """Where a SQLite fallback may live.
+
+    A deployed serverless function gets a read-only working directory, so the local
+    default would fail at import and take every route down with it. On Vercel the
+    fallback goes to the one writable place there is, /tmp: it works for the life of
+    the instance, and DATABASE_URL is what makes it durable.
+    """
+    explicit = os.environ.get("CLAUSE_SQLITE")
+    if explicit:
+        return explicit
+    if os.environ.get("VERCEL") or not os.access(os.getcwd(), os.W_OK):
+        return str(Path(tempfile.gettempdir()) / "clause-cases.db")
+    return DEFAULT_SQLITE
 
 
 class StoreError(RuntimeError):
@@ -73,11 +90,14 @@ class Store:
 class SQLiteStore(Store):
     """Local development and tests. One file, WAL mode, one writer at a time."""
 
-    def __init__(self, path: str | Path = DEFAULT_SQLITE) -> None:
-        self.path = str(path)
+    def __init__(self, path: str | Path | None = None) -> None:
+        self.path = str(path or default_sqlite_path())
         parent = Path(self.path).parent
         if str(parent) not in ("", "."):
-            parent.mkdir(parents=True, exist_ok=True)
+            try:
+                parent.mkdir(parents=True, exist_ok=True)
+            except OSError:
+                self.path = str(Path(tempfile.gettempdir()) / "clause-cases.db")
         self._lock = threading.Lock()
         self._init()
 
@@ -284,7 +304,7 @@ def open_store(url: str | None = None) -> Store:
     if target and target.startswith(("postgres://", "postgresql://")):
         store: Store = PostgresStore(target)
     else:
-        store = SQLiteStore(target or os.environ.get("CLAUSE_SQLITE") or DEFAULT_SQLITE)
+        store = SQLiteStore(target)
     if url is None:
         _STORE = store
     return store
