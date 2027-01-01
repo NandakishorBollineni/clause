@@ -3,4 +3,3 @@ uvicorn[standard]
 pydantic==2.14.4
 pillow
 python-multipart
-psycopg[binary]>=3.2,<4

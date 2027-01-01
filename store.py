@@ -16,6 +16,9 @@ import secrets
 import sqlite3
 import tempfile
 import threading
+import urllib.error
+import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -207,130 +210,112 @@ class SQLiteStore(Store):
 
 
 class PostgresStore(Store):
-    """The deployed store. Neon through Vercel, reached over the pooled URL."""
+    """The deployed store: Neon Postgres over its SQL-over-HTTP endpoint.
+
+    A serverless function is short-lived, and a pip-installed driver did not survive
+    this project's build, so the store speaks Neon's documented HTTP API instead:
+    one POST per query, no pooled TCP connection, no driver to install. The
+    connection string travels in a header and never reaches a page or a log line.
+    """
 
     def __init__(self, url: str) -> None:
-        # Constructing the store must never touch the network: on a serverless host
-        # the store is built at import time, and an unreachable database there would
-        # take down every route instead of degrading one.
         self.url = url
+        parsed = urllib.parse.urlparse(url)
+        if not parsed.hostname:
+            raise StoreError("the database URL has no host")
+        self.endpoint = f"https://{parsed.hostname}/sql"
         self._schema_ready = False
 
-    def _connect(self):
+    def _query(self, sql: str, params: list | None = None) -> dict:
+        payload = json.dumps({"query": sql, "params": params or []}).encode()
+        request = urllib.request.Request(
+            self.endpoint, data=payload, method="POST",
+            headers={"Neon-Connection-String": self.url, "Content-Type": "application/json"},
+        )
         try:
-            import psycopg
-        except ImportError as exc:  # pragma: no cover - deploy-time misconfiguration
-            raise StoreError("psycopg is not installed; the case store cannot start") from exc
-        try:
-            return psycopg.connect(self.url, connect_timeout=10)
-        except Exception as exc:  # pragma: no cover - network/credential failure
-            raise StoreError(str(exc)) from exc
+            with urllib.request.urlopen(request, timeout=15) as response:
+                return json.loads(response.read().decode() or "{}")
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode(errors="replace")[:300]
+            raise StoreError(scrub(f"database returned HTTP {exc.code}: {detail}")) from exc
+        except Exception as exc:  # noqa: BLE001 - network faults become StoreError
+            raise StoreError(scrub(f"{type(exc).__name__}: {exc}")) from exc
 
     def _ensure_schema(self) -> None:
         if self._schema_ready:
             return
-        with self._connect() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """CREATE TABLE IF NOT EXISTS cases (
-                           case_id TEXT PRIMARY KEY,
-                           facts JSONB NOT NULL,
-                           created_at TIMESTAMPTZ NOT NULL,
-                           updated_at TIMESTAMPTZ NOT NULL)"""
-                )
-                cur.execute(
-                    """CREATE TABLE IF NOT EXISTS case_events (
-                           event_id BIGSERIAL PRIMARY KEY,
-                           case_id TEXT NOT NULL,
-                           kind TEXT NOT NULL,
-                           detail JSONB NOT NULL,
-                           created_at TIMESTAMPTZ NOT NULL)"""
-                )
-                cur.execute(
-                    "CREATE INDEX IF NOT EXISTS case_events_case ON case_events(case_id, event_id)"
-                )
-            conn.commit()
+        for statement in (
+            """CREATE TABLE IF NOT EXISTS cases (
+                   case_id TEXT PRIMARY KEY,
+                   facts JSONB NOT NULL,
+                   created_at TEXT NOT NULL,
+                   updated_at TEXT NOT NULL)""",
+            """CREATE TABLE IF NOT EXISTS case_events (
+                   event_id BIGSERIAL PRIMARY KEY,
+                   case_id TEXT NOT NULL,
+                   kind TEXT NOT NULL,
+                   detail JSONB NOT NULL,
+                   created_at TEXT NOT NULL)""",
+            "CREATE INDEX IF NOT EXISTS case_events_case ON case_events(case_id, event_id)",
+        ):
+            self._query(statement)
         self._schema_ready = True
 
     def load(self, case_id: str) -> FactSet | None:
         self._ensure_schema()
-        with self._connect() as conn:
-            with conn.cursor() as cur:
-                cur.execute("SELECT facts FROM cases WHERE case_id = %s", (case_id,))
-                row = cur.fetchone()
-        if not row:
+        rows = self._query("SELECT facts FROM cases WHERE case_id = $1", [case_id]).get("rows") or []
+        if not rows:
             return None
-        raw = row[0]
+        raw = rows[0]["facts"]
         return load_facts(raw if isinstance(raw, str) else json.dumps(raw))
 
     def save(self, case_id: str, facts: FactSet) -> None:
         self._ensure_schema()
         now = utc_now()
-        with self._connect() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """INSERT INTO cases (case_id, facts, created_at, updated_at)
-                       VALUES (%s, %s::jsonb, %s, %s)
-                       ON CONFLICT (case_id) DO UPDATE SET facts = EXCLUDED.facts,
-                                                           updated_at = EXCLUDED.updated_at""",
-                    (case_id, dump_facts(facts), now, now),
-                )
-            conn.commit()
+        self._query(
+            """INSERT INTO cases (case_id, facts, created_at, updated_at)
+               VALUES ($1, $2::jsonb, $3, $4)
+               ON CONFLICT (case_id) DO UPDATE SET facts = EXCLUDED.facts,
+                                                   updated_at = EXCLUDED.updated_at""",
+            [case_id, dump_facts(facts), now, now],
+        )
 
     def drop(self, case_id: str) -> None:
         self._ensure_schema()
-        with self._connect() as conn:
-            with conn.cursor() as cur:
-                cur.execute("DELETE FROM cases WHERE case_id = %s", (case_id,))
-            conn.commit()
+        self._query("DELETE FROM cases WHERE case_id = $1", [case_id])
 
     def log(self, case_id: str, kind: str, detail: dict[str, Any] | None = None) -> None:
         self._ensure_schema()
-        with self._connect() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """INSERT INTO case_events (case_id, kind, detail, created_at)
-                       VALUES (%s, %s, %s::jsonb, %s)""",
-                    (case_id, kind, json.dumps(detail or {}, ensure_ascii=False), utc_now()),
-                )
-            conn.commit()
+        self._query(
+            """INSERT INTO case_events (case_id, kind, detail, created_at)
+               VALUES ($1, $2, $3::jsonb, $4)""",
+            [case_id, kind, json.dumps(detail or {}, ensure_ascii=False), utc_now()],
+        )
 
     def events(self, case_id: str, limit: int = 20) -> list[dict[str, Any]]:
         self._ensure_schema()
-        with self._connect() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """SELECT kind, detail, created_at FROM case_events
-                       WHERE case_id = %s ORDER BY event_id DESC LIMIT %s""",
-                    (case_id, limit),
-                )
-                rows = cur.fetchall()
-        return [{"kind": kind, "detail": detail, "at": at.isoformat()} for kind, detail, at in rows]
+        capped = max(1, min(int(limit), 200))
+        rows = self._query(
+            f"""SELECT kind, detail, created_at FROM case_events
+                WHERE case_id = $1 ORDER BY event_id DESC LIMIT {capped}""",
+            [case_id],
+        ).get("rows") or []
+        return [{"kind": r["kind"], "detail": r["detail"], "at": r["created_at"]} for r in rows]
 
     def healthy(self) -> bool:
-        try:
-            with self._connect() as conn:
-                with conn.cursor() as cur:
-                    cur.execute("SELECT 1")
-                    cur.fetchone()
-            return True
-        except Exception:
-            return False
-
-    def backend(self) -> str:
-        return "postgres"
+        return self.probe() is None
 
     def probe(self) -> str | None:
         try:
-            with self._connect() as conn:
-                with conn.cursor() as cur:
-                    cur.execute("SELECT 1")
-                    cur.fetchone()
+            self._query("SELECT 1")
             return None
         except StoreError as exc:
-            return scrub(str(exc))
-        except Exception as exc:  # noqa: BLE001 - report, never raise, from a health check
+            return str(exc)
+        except Exception as exc:  # noqa: BLE001
             return scrub(f"{type(exc).__name__}: {exc}")
+
+    def backend(self) -> str:
+        return "postgres"
 
 
 _STORE: Store | None = None

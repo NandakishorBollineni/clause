@@ -139,3 +139,54 @@ def test_building_a_postgres_store_does_not_connect(monkeypatch):
     with pytest.raises(StoreError):
         store.load("case-a")
     reset_store_cache()
+
+
+def test_postgres_store_speaks_the_http_api(monkeypatch):
+    """No driver, no TCP: one POST per query, and the secret stays in the header."""
+    import urllib.request
+
+    from store import PostgresStore
+
+    calls = []
+
+    class FakeResponse:
+        def __init__(self, body):
+            self._body = json.dumps(body).encode()
+
+        def read(self):
+            return self._body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    def fake_urlopen(request, timeout=None):
+        payload = json.loads(request.data.decode())
+        calls.append({"url": request.full_url, "query": payload["query"],
+                      "params": payload["params"],
+                      "header": request.get_header("Neon-connection-string")})
+        if payload["query"].strip().upper().startswith("SELECT FACTS"):
+            return FakeResponse({"rows": [{"facts": {"bpl_status": {"value": True, "state": "confirmed"}}}]})
+        return FakeResponse({"rows": []})
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    store = PostgresStore("postgresql://neondb_owner:topsecret@ep-test.ap-southeast-1.aws.neon.tech/neondb?sslmode=require")
+    assert store.endpoint == "https://ep-test.ap-southeast-1.aws.neon.tech/sql"
+    assert store.backend() == "postgres"
+
+    facts = store.load("case-a")
+    assert facts.confirmed_value("bpl_status") is True
+    store.save("case-a", sample_facts())
+    store.log("case-a", "fact_removed", {"field": "bpl_status"})
+
+    assert calls and all(c["url"] == store.endpoint for c in calls)
+    assert all(c["header"] == store.url for c in calls)
+    assert any("CREATE TABLE IF NOT EXISTS cases" in c["query"] for c in calls)
+    assert any("INSERT INTO cases" in c["query"] for c in calls)
+    assert all("topsecret" not in c["query"] for c in calls)
+    # the facts travel as a jsonb parameter, not spliced into the statement
+    insert = next(c for c in calls if "INSERT INTO cases" in c["query"])
+    assert insert["params"][0] == "case-a"
+    assert json.loads(insert["params"][1])["bpl_status"]["value"] is True
