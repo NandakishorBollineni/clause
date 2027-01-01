@@ -428,7 +428,8 @@ def api_health() -> dict:
         healthy = STORE.healthy()
     except StoreError:
         healthy = False
-    return {"store": STORE.backend(), "store_healthy": healthy,
+    problem = None if healthy else STORE.probe()
+    return {"store": STORE.backend(), "store_healthy": healthy, "store_problem": problem,
             "rule_version": version.get("label"), "policy_status": version.get("status")}
 
 

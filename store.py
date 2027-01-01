@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import secrets
 import sqlite3
 import tempfile
@@ -49,6 +50,11 @@ def new_case_id() -> str:
     return secrets.token_urlsafe(24)
 
 
+def scrub(text: str) -> str:
+    """Never let a connection string reach a page, a log line or a report."""
+    return re.sub(r"postgres(?:ql)?://[^\s\"']+", "postgresql://[redacted]", text)
+
+
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -85,6 +91,10 @@ class Store:
 
     def backend(self) -> str:
         raise NotImplementedError
+
+    def probe(self) -> str | None:
+        """None when the store answers, else a short scrubbed reason it does not."""
+        return None
 
 
 class SQLiteStore(Store):
@@ -186,6 +196,14 @@ class SQLiteStore(Store):
 
     def backend(self) -> str:
         return "sqlite"
+
+    def probe(self) -> str | None:
+        try:
+            with self._lock, self._connect() as conn:
+                conn.execute("SELECT 1 FROM cases LIMIT 1")
+            return None
+        except sqlite3.Error as exc:
+            return f"sqlite: {exc}"
 
 
 class PostgresStore(Store):
@@ -301,6 +319,18 @@ class PostgresStore(Store):
 
     def backend(self) -> str:
         return "postgres"
+
+    def probe(self) -> str | None:
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute("SELECT 1")
+                    cur.fetchone()
+            return None
+        except StoreError as exc:
+            return scrub(str(exc))
+        except Exception as exc:  # noqa: BLE001 - report, never raise, from a health check
+            return scrub(f"{type(exc).__name__}: {exc}")
 
 
 _STORE: Store | None = None
