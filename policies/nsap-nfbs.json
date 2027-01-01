@@ -131,7 +131,8 @@
         "breadwinner_deceased"
       ],
       "reason": "no_death_of_breadwinner",
-      "clause_id": "nfbs.c2.breadwinner_definition"
+      "clause_id": "nfbs.c2.breadwinner_definition",
+      "statement_hi": "परिवार के कमाने वाले व्यक्ति की मृत्यु हुई है।"
     },
     {
       "condition_id": "nfbs.age_at_death",
@@ -146,7 +147,8 @@
         59
       ],
       "reason": "age_at_death_outside_18_59",
-      "clause_id": "nfbs.c1.loss_and_age"
+      "clause_id": "nfbs.c1.loss_and_age",
+      "statement_hi": "मृत्यु के समय कमाने वाले की उम्र 18 से 59 वर्ष थी।"
     },
     {
       "condition_id": "nfbs.bpl",
@@ -156,7 +158,8 @@
         "bpl_status"
       ],
       "reason": "not_bpl",
-      "clause_id": "nfbs.c1.loss_and_age"
+      "clause_id": "nfbs.c1.loss_and_age",
+      "statement_hi": "परिवार गरीबी रेखा से नीचे (बीपीएल) श्रेणी में है।"
     },
     {
       "condition_id": "nfbs.payee",
@@ -165,7 +168,8 @@
       "fields": [
         "applicant_is_surviving_head"
       ],
-      "clause_id": "nfbs.c3.payee"
+      "clause_id": "nfbs.c3.payee",
+      "statement_hi": "लाभ मृतक के परिवार के जीवित मुखिया को दिया जाता है।"
     }
   ],
   "notes": [

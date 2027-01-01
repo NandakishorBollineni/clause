@@ -11,7 +11,7 @@ and every condition opens the pinned policy clause behind it.
 | Rule engine | `engine/` | typed facts, 6 operators, pass/fail/unknown, exceptions, decision record |
 | Intake | `intake/` | Hindi audio -> transcript + candidate facts with quotes, Pydantic-validated |
 | Review | `intake/review.py` | editable fields, missing vs unconfirmed, blocking fields |
-| App | `app/server.py` | case page, clause page with drawn highlight, remove-fact pause, /api/case |
+| App | `app/server.py` | case page, clause page with drawn highlight, remove-fact pause, what-if, Hindi labels via ?lang=hi, /api/case |
 | Evaluation | `eval/` | 200 cases (60 routine, 50 threshold, 35 missing, 30 conflict, 25 ambiguous); 200/200, 0 false approvals |
 | Tests | `tests/` | 63 passing |
 
@@ -44,4 +44,6 @@ PDF and the stored highlight boxes on every run.
 - Policy is v1-draft: a human reviewer must sign the wording before it can decide.
 - Three schemes pinned (NFBS, IGNWPS, IGNOAPS) from the same page; all still draft.
 - Cross-script duplicate clarification questions (cosmetic).
+- Bilingual is partial: fact labels and condition statements switch to Hindi, the banners and
+  headings are still English.
 - No deployment yet; no video; no README for submission.

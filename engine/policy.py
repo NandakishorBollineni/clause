@@ -31,6 +31,7 @@ class Condition:
     operator: str | None = None
     value: Any = None
     reason: str | None = None       # reason code reported when this condition fails
+    statement_hi: str | None = None
 
 
 @dataclass
@@ -90,6 +91,7 @@ def load_policy(path: str, require_approved: bool = False) -> Policy:
             condition_id=cond["condition_id"], statement=cond["statement"],
             clause_id=cond["clause_id"], fields=list(cond["fields"]), kind=kind,
             operator=op, value=cond.get("value"), reason=cond.get("reason"),
+            statement_hi=cond.get("statement_hi"),
         ))
     if not conditions:
         raise PolicyError("policy has no conditions")

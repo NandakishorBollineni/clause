@@ -78,7 +78,8 @@
         "applicant_is_widow"
       ],
       "reason": "not_a_widow",
-      "clause_id": "ignwps.c1.age_and_bpl"
+      "clause_id": "ignwps.c1.age_and_bpl",
+      "statement_hi": "आवेदक विधवा है।"
     },
     {
       "condition_id": "ignwps.age",
@@ -93,7 +94,8 @@
         79
       ],
       "reason": "age_outside_40_79",
-      "clause_id": "ignwps.c1.age_and_bpl"
+      "clause_id": "ignwps.c1.age_and_bpl",
+      "statement_hi": "आवेदक की उम्र 40 से 79 वर्ष है।"
     },
     {
       "condition_id": "ignwps.bpl",
@@ -103,7 +105,8 @@
         "bpl_status"
       ],
       "reason": "not_bpl",
-      "clause_id": "ignwps.c1.age_and_bpl"
+      "clause_id": "ignwps.c1.age_and_bpl",
+      "statement_hi": "परिवार गरीबी रेखा से नीचे (बीपीएल) श्रेणी में है।"
     }
   ]
 }

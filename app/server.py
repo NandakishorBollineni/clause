@@ -28,6 +28,15 @@ policy = load_policy(str(POLICY_PATH))
 QUESTION_HI = "मेरे पति की मृत्यु हो गई है। मेरे दो बच्चे हैं। मुझे कौन सी सहायता मिल सकती है?"
 QUESTION_EN = "My husband has passed away. I have two children. What help can I get?"
 
+FIELD_LABELS_HI = {
+    "breadwinner_deceased": "परिवार के कमाने वाले की मृत्यु हुई है",
+    "breadwinner_age_at_death": "मृत्यु के समय कमाने वाले की उम्र",
+    "bpl_status": "परिवार बीपीएल सूची में है",
+    "applicant_is_surviving_head": "आवेदक परिवार के जीवित मुखिया हैं",
+    "applicant_is_widow": "आवेदक विधवा हैं",
+    "children_count": "परिवार में बच्चे",
+}
+
 FIELD_LABELS = {
     "breadwinner_deceased": "The family's bread-winner has died",
     "breadwinner_age_at_death": "Bread-winner's age at death",
@@ -107,11 +116,13 @@ def page(title: str, body: str) -> HTMLResponse:
 
 
 @app.get("/", response_class=HTMLResponse)
-def index() -> HTMLResponse:
+def index(lang: str = "en") -> HTMLResponse:
     fs = current_facts()
     decision = decision_for(fs)
+    hi = lang == "hi"
+    labels = FIELD_LABELS_HI if hi else FIELD_LABELS
     rows = []
-    for name, label in FIELD_LABELS.items():
+    for name, label in labels.items():
         fact = fs.get(name)
         value = fact.value if fact.state is FactState.CONFIRMED else None
         if fact.state is FactState.CANDIDATE:
@@ -128,8 +139,11 @@ def index() -> HTMLResponse:
     cond_rows = []
     for c in decision.conditions:
         clause = policy.clause(c.clause_id)
+        text = c.statement
+        if hi:
+            text = next((x.statement_hi for x in policy.conditions if x.condition_id == c.condition_id), None) or c.statement
         cond_rows.append(
-            f"<tr><td>{c.statement}</td>"
+            f"<tr><td>{text}</td>"
             f"<td><span class='outcome {c.outcome.value}'>{c.outcome.value}</span></td>"
             f"<td><a href='/clause/{c.clause_id}'>open clause · p.{clause.page}</a></td></tr>")
 
@@ -171,6 +185,7 @@ def index() -> HTMLResponse:
     <div class="card"><h2>Conditions, from the pinned rule</h2>
       <table><tr><th>Condition</th><th>Outcome</th><th>Evidence</th></tr>{''.join(cond_rows)}</table>
     </div>
+    <p class="meta">{'<a href="/">English</a> · हिंदी' if hi else '<a href="/?lang=hi">हिंदी</a> · English'}</p>
     <p class="footer">Rule version {decision.rule_version} · source sha256 {policy.source['sha256'][:16]}… ·
       every condition links to the clause it comes from.</p>"""
     return page("Case", body)

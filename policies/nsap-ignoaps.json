@@ -80,7 +80,8 @@
       "operator": "gte",
       "value": 60,
       "reason": "under_60",
-      "clause_id": "ignoaps.c1.age_and_bpl"
+      "clause_id": "ignoaps.c1.age_and_bpl",
+      "statement_hi": "आवेदक की उम्र 60 वर्ष या अधिक है।"
     },
     {
       "condition_id": "ignoaps.bpl",
@@ -90,7 +91,8 @@
         "bpl_status"
       ],
       "reason": "not_bpl",
-      "clause_id": "ignoaps.c1.age_and_bpl"
+      "clause_id": "ignoaps.c1.age_and_bpl",
+      "statement_hi": "परिवार गरीबी रेखा से नीचे (बीपीएल) श्रेणी में है।"
     }
   ]
 }
