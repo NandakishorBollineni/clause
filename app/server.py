@@ -208,6 +208,41 @@ a { color:var(--green); }
 .meta { color:var(--muted); font-size:12px; }
 .pageimg { width:100%; border:1px solid var(--line); border-radius:6px; }
 .footer { color:var(--muted); font-size:12px; margin-top:22px; }
+.skip { position:absolute; left:-9999px; }
+.skip:focus { left:8px; top:8px; z-index:10; background:#fff; padding:8px 12px; border-radius:6px; }
+:focus-visible { outline:3px solid #14532d; outline-offset:2px; }
+button[aria-busy="true"] { opacity:.6; cursor:progress; }
+.msg { border-radius:8px; padding:10px 14px; font-size:14px; margin:0 0 14px; }
+.msg.bad { background:#fef2f2; border:1px solid #fecaca; }
+.table-wrap { overflow-x:auto; }
+@media (max-width: 640px) {
+  header { padding:14px 16px; }
+  header h1 { font-size:19px; }
+  main { padding:16px; }
+  .card { padding:16px; }
+  table, thead, tbody, tr, td, th { display:block; }
+  thead { display:none; }
+  tr { border-bottom:1px solid var(--line); padding:10px 0; }
+  tr:last-child { border-bottom:none; }
+  td { border:none; padding:2px 0; }
+  .said .hi { font-size:17px; }
+  .banner strong { font-size:16px; }
+}
+"""
+
+
+BUSY_JS = """
+document.addEventListener("submit", function (event) {
+  var form = event.target;
+  var buttons = form.querySelectorAll("button[type=submit]");
+  buttons.forEach(function (button) {
+    button.setAttribute("aria-busy", "true");
+    button.dataset.label = button.textContent;
+    button.textContent = "Working…";
+    button.disabled = true;
+  });
+  form.setAttribute("aria-busy", "true");
+});
 """
 
 
@@ -215,8 +250,10 @@ def page(title: str, body: str, lang: str = "en", status_code: int = 200) -> HTM
     return HTMLResponse(f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} · Clause</title><style>{CSS}</style></head><body>
+<a class="skip" href="#main">Skip to the content</a>
 <header><h1>Clause</h1><p>Proof of eligibility · NFBS · India · demo on a draft policy</p></header>
-<main>{body}</main></body></html>""", status_code=status_code)
+<main id="main">{body}</main>
+<script>{BUSY_JS}</script></body></html>""", status_code=status_code)
 
 
 
@@ -254,12 +291,12 @@ def index(request: Request, lang: str = "en") -> HTMLResponse:
             f"<td><a href='/clause/{c.clause_id}'>{t['open_clause']} · p.{clause.page}</a></td></tr>")
 
     if decision.verdict.value == "likely_eligible":
-        banner = (f"<div class='banner ok'><strong>{t['eligible']}</strong>"
+        banner = (f"<div class='banner ok' role='status'><strong>{t['eligible']}</strong>"
                   f"All required conditions pass on the confirmed facts. Benefit: one-time "
                   f"Rs {policy.benefit.get('amount_inr', 0):,}. This is a preliminary check; only "
                   f"the administering agency can grant it.</div>")
     elif decision.verdict.value == "likely_ineligible":
-        banner = (f"<div class='banner stop'><strong>{t['ineligible']}</strong>"
+        banner = (f"<div class='banner stop' role='status'><strong>{t['ineligible']}</strong>"
                   f"Decisive condition: {', '.join(decision.decisive_conditions)}. "
                   f"Reason codes: {', '.join(decision.reason_codes)}.</div>")
     else:
@@ -270,7 +307,7 @@ def index(request: Request, lang: str = "en") -> HTMLResponse:
             parts.append("needed but not stated: " + ", ".join(decision.missing_fields))
         if not parts:
             parts.append("decisive conditions: " + ", ".join(decision.decisive_conditions))
-        banner = (f"<div class='banner pause'><strong>{t['paused']}</strong>"
+        banner = (f"<div class='banner pause' role='status'><strong>{t['paused']}</strong>"
                   f"The rules cannot run to a result yet. " + "; ".join(parts) +
                   ". Nothing is assumed in the meantime.</div>")
 
@@ -279,7 +316,7 @@ def index(request: Request, lang: str = "en") -> HTMLResponse:
       <div class="hi">{QUESTION_HI}</div><div class="en">“{QUESTION_EN}”</div></div>
     {banner}
     <div class="card"><h2>{t['facts']}</h2>
-      <table><tr><th>{t['fact']}</th><th>{t['value']}</th><th>{t['state']}</th><th></th></tr>{''.join(rows)}</table>
+      <div class="table-wrap"><table><thead><tr><th scope="col">{t['fact']}</th><th scope="col">{t['value']}</th><th scope="col">{t['state']}</th><th scope="col"><span class="visually-hidden"></span></th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
       <form method="post" action="/reset" style="margin-top:14px"><button type="submit">{t['reset']}</button></form>
       <form method="post" action="/what-if" style="margin-top:12px; display:flex; gap:8px; align-items:center">
         <span class="meta">{t['whatif']}</span>
@@ -289,12 +326,12 @@ def index(request: Request, lang: str = "en") -> HTMLResponse:
       </form>
     </div>
     <div class="card"><h2>{t['conditions']}</h2>
-      <table><tr><th>{t['condition']}</th><th>{t['outcome']}</th><th>{t['evidence']}</th></tr>{''.join(cond_rows)}</table>
+      <div class="table-wrap"><table><thead><tr><th scope="col">{t['condition']}</th><th scope="col">{t['outcome']}</th><th scope="col">{t['evidence']}</th></tr></thead><tbody>{''.join(cond_rows)}</tbody></table></div>
     </div>
     <p class="meta"><a href="{'/' if hi else '/?lang=hi'}">{t['language']}</a></p>
     <p class="footer">Rule version {decision.rule_version} · source sha256 {policy.source['sha256'][:16]}… ·
       every condition links to the clause it comes from.</p>"""
-    return page("Case", body)
+    return page("Case", body, lang="hi" if hi else "en")
 
 
 def parse_value(raw: str):
@@ -315,9 +352,18 @@ def what_if(request: Request, field: str = Form(...), value: str = Form(...)) ->
     t = UI["en"]
     original_fs = facts_for(request)
     original = decision_for(original_fs)
+    if field not in FIELD_LABELS:
+        return page("What-if", f"""<div class="msg bad">There is no fact called
+          <strong>{field}</strong> in this case.</div><p><a href="/">← back to the case</a></p>""",
+                    status_code=400)
     trial_fs = original_fs.copy()
     trial_fs.override(field, parse_value(value))
-    trial = decision_for(trial_fs)
+    try:
+        trial = decision_for(trial_fs)
+    except Exception:
+        return page("What-if", f"""<div class="msg bad">The rules could not be run with
+          <strong>{FIELD_LABELS[field]}</strong> set to <strong>{value}</strong>. Try a
+          number or yes/no.</div><p><a href="/">← back to the case</a></p>""", status_code=400)
 
     before = {c.condition_id: c for c in original.conditions}
     rows = []
@@ -404,8 +450,11 @@ def clause_image(clause_id: str) -> Response:
 def clause_page(clause_id: str) -> HTMLResponse:
     try:
         clause = policy.clause(clause_id)
-    except PolicyError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PolicyError:
+        return page("No such clause", f"""<div class="msg bad">There is no clause
+          <strong>{clause_id}</strong> in the pinned document. Every condition on the case
+          page links to one that exists.</div><p><a href="/">← back to the case</a></p>""",
+                    status_code=404)
     src = policy.source
     body = f"""
     <div class="card"><h2>Clause {clause.clause_id}</h2>
@@ -419,6 +468,15 @@ def clause_page(clause_id: str) -> HTMLResponse:
       <img class="pageimg" src="/clause/{clause.clause_id}.png" alt="page {clause.page} with highlight">
     </div>"""
     return page("Clause", body)
+
+
+@app.exception_handler(Exception)
+async def unhandled(request: Request, exc: Exception) -> HTMLResponse:
+    return page("Something broke", """
+    <div class="msg bad"><strong>This page could not be drawn.</strong></div>
+    <div class="card"><p>Nothing about the case was changed. Reload to try again; if it
+      keeps happening, the fault is here rather than in the rules.</p></div>""",
+                status_code=500)
 
 
 @app.get("/api/health")

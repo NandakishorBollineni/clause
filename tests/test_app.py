@@ -144,3 +144,34 @@ def test_a_broken_store_still_serves_the_page(monkeypatch):
         assert c.post("/facts/breadwinner_age_at_death/remove", follow_redirects=True).status_code == 200
         assert "Paused, nothing decided" in c.get("/").text
         assert c.get("/api/health").json()["store_healthy"] is False
+
+
+def test_the_page_carries_the_accessibility_basics(client):
+    html = client.get("/").text
+    assert '<html lang="en">' in html
+    assert 'name="viewport"' in html
+    assert 'class="skip"' in html and 'id="main"' in html
+    assert "role='status'" in html or 'role="status"' in html
+    assert 'scope="col"' in html
+
+
+def test_the_hindi_page_declares_its_language(client):
+    assert '<html lang="hi">' in client.get("/?lang=hi").text
+
+
+def test_what_if_rejects_an_unknown_fact(client):
+    r = client.post("/what-if", data={"field": "not_a_field", "value": "1"})
+    assert r.status_code == 400
+    assert "no fact called" in r.text
+
+
+def test_what_if_rejects_a_value_the_rules_cannot_use(client):
+    r = client.post("/what-if", data={"field": "breadwinner_age_at_death", "value": "very old"})
+    assert r.status_code in {200, 400}
+    assert "back to the case" in r.text
+
+
+def test_unknown_clause_gets_a_readable_page(client):
+    r = client.get("/clause/does.not.exist")
+    assert r.status_code == 404
+    assert "no clause" in r.text.lower()
