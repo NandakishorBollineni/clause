@@ -1,0 +1,243 @@
+"""Clause - a local demo of the eligibility desk.
+
+Two routes matter for tonight: the case page, which shows the decision and its
+conditions, and the clause page, which shows the pinned PDF page with the stored
+highlight drawn on it. Removing a fact re-evaluates and pauses the case.
+"""
+from __future__ import annotations
+
+import io
+import json
+from pathlib import Path
+
+from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from PIL import Image, ImageDraw
+
+from engine import FactSet, evaluate, load_policy
+from engine.model import FactState
+from engine.policy import PolicyError
+
+ROOT = Path(__file__).resolve().parents[1]
+PDF = ROOT / "sources" / "nsap-darpg-2025.pdf"
+POLICY_PATH = ROOT / "policies" / "nsap-nfbs.json"
+
+app = FastAPI(title="Clause")
+policy = load_policy(str(POLICY_PATH))
+
+QUESTION_HI = "मेरे पति की मृत्यु हो गई है। मेरे दो बच्चे हैं। मुझे कौन सी सहायता मिल सकती है?"
+QUESTION_EN = "My husband has passed away. I have two children. What help can I get?"
+
+FIELD_LABELS = {
+    "breadwinner_deceased": "The family's bread-winner has died",
+    "breadwinner_age_at_death": "Bread-winner's age at death",
+    "bpl_status": "Household is on the Below Poverty Line list",
+    "applicant_is_surviving_head": "Applicant is the surviving head of the household",
+    "applicant_is_widow": "Applicant is widowed",
+    "children_count": "Children in the household",
+}
+
+SEED = {
+    "breadwinner_deceased": True,
+    "breadwinner_age_at_death": 45,
+    "bpl_status": True,
+    "applicant_is_surviving_head": True,
+    "applicant_is_widow": True,
+    "children_count": 2,
+}
+
+state: dict[str, FactSet] = {}
+
+
+def current_facts() -> FactSet:
+    if "case" not in state:
+        fs = FactSet()
+        for name, value in SEED.items():
+            fs.set(name, value)
+        state["case"] = fs
+    return state["case"]
+
+
+def decision_for(fs: FactSet):
+    return evaluate(policy, fs, require_approved=False)  # demo runs on the draft policy
+
+
+CSS = """
+:root { --ink:#141414; --muted:#6b6b6b; --line:#e3e1da; --paper:#fbfaf7; --green:#14532d;
+        --amber:#9a3412; --pass:#166534; --fail:#b91c1c; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--paper); color:var(--ink);
+       font-family: -apple-system, "Segoe UI", Inter, Helvetica, Arial, sans-serif; }
+header { background:var(--green); color:#fff; padding:18px 28px; }
+header h1 { margin:0; font-size:22px; letter-spacing:.2px; }
+header p { margin:4px 0 0; font-size:13px; color:#cfe8d9; }
+main { max-width:1040px; margin:0 auto; padding:28px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:20px 22px; margin-bottom:18px; }
+h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:0 0 12px; }
+.said .hi { font-size:20px; line-height:1.5; }
+.said .en { color:var(--muted); font-size:14px; margin-top:6px; }
+table { width:100%; border-collapse:collapse; }
+td, th { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); font-size:14px; vertical-align:top; }
+th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+.banner { border-radius:10px; padding:16px 20px; margin-bottom:18px; font-size:15px; }
+.banner.ok { background:#ecfdf3; border:1px solid #b7e4c7; }
+.banner.pause { background:#fff7ed; border:1px solid #fed7aa; }
+.banner.stop { background:#fef2f2; border:1px solid #fecaca; }
+.banner strong { display:block; font-size:18px; margin-bottom:4px; }
+.pill { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
+.outcome { font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+.outcome.pass { color:var(--pass); } .outcome.fail { color:var(--fail); } .outcome.unknown { color:var(--amber); }
+button { font:inherit; font-size:13px; border:1px solid var(--line); background:#fff; border-radius:7px;
+         padding:5px 10px; cursor:pointer; }
+button:hover { border-color:#bbb; }
+a { color:var(--green); }
+.quote { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:13px; background:#f6f5f1;
+         border-left:3px solid var(--green); padding:10px 12px; margin:12px 0; }
+.meta { color:var(--muted); font-size:12px; }
+.pageimg { width:100%; border:1px solid var(--line); border-radius:6px; }
+.footer { color:var(--muted); font-size:12px; margin-top:22px; }
+"""
+
+
+def page(title: str, body: str) -> HTMLResponse:
+    return HTMLResponse(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>{title} · Clause</title><style>{CSS}</style></head><body>
+<header><h1>Clause</h1><p>Proof of eligibility · NFBS · India · demo on a draft policy</p></header>
+<main>{body}</main></body></html>""")
+
+
+@app.get("/", response_class=HTMLResponse)
+def index() -> HTMLResponse:
+    fs = current_facts()
+    decision = decision_for(fs)
+    rows = []
+    for name, label in FIELD_LABELS.items():
+        fact = fs.get(name)
+        value = fact.value if fact.state is FactState.CONFIRMED else None
+        if fact.state is FactState.CANDIDATE:
+            shown = "waiting for your confirmation"
+        elif value is None:
+            shown = "not stated"
+        else:
+            shown = "yes" if value is True else "no" if value is False else str(value)
+        action = ("<form method='post' action='/facts/%s/remove' style='margin:0'>"
+                  "<button type='submit'>Remove this fact</button></form>" % name)
+        rows.append(f"<tr><td>{label}</td><td><strong>{shown}</strong></td>"
+                    f"<td><span class='pill'>{fact.state.value}</span></td><td>{action}</td></tr>")
+
+    cond_rows = []
+    for c in decision.conditions:
+        clause = policy.clause(c.clause_id)
+        cond_rows.append(
+            f"<tr><td>{c.statement}</td>"
+            f"<td><span class='outcome {c.outcome.value}'>{c.outcome.value}</span></td>"
+            f"<td><a href='/clause/{c.clause_id}'>open clause · p.{clause.page}</a></td></tr>")
+
+    if decision.verdict.value == "likely_eligible":
+        banner = (f"<div class='banner ok'><strong>Likely eligible</strong>"
+                  f"All required conditions pass on the confirmed facts. Benefit: one-time "
+                  f"Rs {policy.benefit.get('amount_inr', 0):,}. This is a preliminary check; only "
+                  f"the administering agency can grant it.</div>")
+    elif decision.verdict.value == "likely_ineligible":
+        banner = (f"<div class='banner stop'><strong>Likely ineligible</strong>"
+                  f"Decisive condition: {', '.join(decision.decisive_conditions)}. "
+                  f"Reason codes: {', '.join(decision.reason_codes)}.</div>")
+    else:
+        parts = []
+        if decision.unconfirmed_fields:
+            parts.append("waiting for your confirmation: " + ", ".join(decision.unconfirmed_fields))
+        if decision.missing_fields:
+            parts.append("needed but not stated: " + ", ".join(decision.missing_fields))
+        if not parts:
+            parts.append("decisive conditions: " + ", ".join(decision.decisive_conditions))
+        banner = (f"<div class='banner pause'><strong>Paused, nothing decided</strong>"
+                  f"The rules cannot run to a result yet. " + "; ".join(parts) +
+                  ". Nothing is assumed in the meantime.</div>")
+
+    body = f"""
+    <div class="card said"><h2>What she asked</h2>
+      <div class="hi">{QUESTION_HI}</div><div class="en">“{QUESTION_EN}”</div></div>
+    {banner}
+    <div class="card"><h2>Confirmed facts</h2>
+      <table><tr><th>Fact</th><th>Value</th><th>State</th><th></th></tr>{''.join(rows)}</table>
+      <form method="post" action="/reset" style="margin-top:14px"><button type="submit">Reset case</button></form>
+    </div>
+    <div class="card"><h2>Conditions, from the pinned rule</h2>
+      <table><tr><th>Condition</th><th>Outcome</th><th>Evidence</th></tr>{''.join(cond_rows)}</table>
+    </div>
+    <p class="footer">Rule version {decision.rule_version} · source sha256 {policy.source['sha256'][:16]}… ·
+      every condition links to the clause it comes from.</p>"""
+    return page("Case", body)
+
+
+@app.post("/facts/{field}/remove")
+def remove_fact(field: str) -> RedirectResponse:
+    fs = current_facts()
+    fs.unset(field)
+    return RedirectResponse("/", status_code=303)
+
+
+@app.post("/reset")
+def reset() -> RedirectResponse:
+    state.pop("case", None)
+    return RedirectResponse("/", status_code=303)
+
+
+@app.get("/clause/{clause_id}.png")
+def clause_image(clause_id: str) -> Response:
+    clause = policy.clause(clause_id)
+    # The page is pre-rendered at build time so the deployed app needs no poppler.
+    prerendered = ROOT / "app" / "static" / "pages" / f"page-{clause.page}.png"
+    if prerendered.exists():
+        img = Image.open(prerendered).convert("RGB")
+    else:
+        import subprocess, tempfile, os
+        fd, tmp = tempfile.mkstemp(suffix="")
+        os.close(fd)
+        os.unlink(tmp)
+        try:
+            subprocess.run(["pdftoppm", "-f", str(clause.page), "-l", str(clause.page), "-r", "130",
+                            "-png", "-singlefile", str(PDF), tmp], check=True, capture_output=True)
+            img = Image.open(tmp + ".png").convert("RGB")
+        finally:
+            for path in (tmp, tmp + ".png"):
+                if os.path.exists(path):
+                    os.unlink(path)
+    draw = ImageDraw.Draw(img)
+    scale = 130 / 72.0
+    for x0, y0, x1, y1 in clause.boxes:
+        draw.rectangle([x0 * scale, y0 * scale, x1 * scale, y1 * scale], outline=(180, 30, 30), width=3)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return Response(buf.getvalue(), media_type="image/png")
+
+
+
+
+@app.get("/clause/{clause_id}", response_class=HTMLResponse)
+def clause_page(clause_id: str) -> HTMLResponse:
+    try:
+        clause = policy.clause(clause_id)
+    except PolicyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    src = policy.source
+    body = f"""
+    <div class="card"><h2>Clause {clause.clause_id}</h2>
+      <div class="quote">{clause.quote}</div>
+      <p class="meta">Page {clause.page} of the pinned document · {src['title']} · {src['publisher']}</p>
+      <p class="meta">Source: <a href="{src['url']}">{src['url']}</a><br>
+         sha256 {src['sha256']}<br>retrieved {src['retrieved_at']}</p>
+      <p><a href="/">← back to the case</a></p>
+    </div>
+    <div class="card"><h2>The page, with the stored highlight</h2>
+      <img class="pageimg" src="/clause/{clause.clause_id}.png" alt="page {clause.page} with highlight">
+    </div>"""
+    return page("Clause", body)
+
+
+@app.get("/api/case")
+def api_case() -> dict:
+    decision = decision_for(current_facts())
+    return {"verdict": decision.verdict.value, "conditions": [
+        {"id": c.condition_id, "outcome": c.outcome.value, "clause": c.clause_id}
+        for c in decision.conditions], "missing": decision.missing_fields}
