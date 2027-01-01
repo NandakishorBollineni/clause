@@ -71,6 +71,23 @@ def decision_for(fs: FactSet):
     return evaluate(policy, fs, require_approved=False)  # demo runs on the draft policy
 
 
+UI = {
+    "en": {
+        "asked": "What she asked", "facts": "Confirmed facts", "conditions": "Conditions, from the pinned rule",
+        "condition": "Condition", "outcome": "Outcome", "evidence": "Evidence", "value": "Value", "state": "State",
+        "fact": "Fact", "remove": "Remove this fact", "reset": "Reset case", "whatif": "What if", "try": "Try it",
+        "eligible": "Likely eligible", "ineligible": "Likely ineligible", "paused": "Paused, nothing decided",
+        "open_clause": "open clause", "language": "हिंदी",
+    },
+    "hi": {
+        "asked": "उन्होंने क्या पूछा", "facts": "पुष्ट तथ्य", "conditions": "शर्तें, तय नियम से",
+        "condition": "शर्त", "outcome": "परिणाम", "evidence": "प्रमाण", "value": "मान", "state": "स्थिति",
+        "fact": "तथ्य", "remove": "यह तथ्य हटाएँ", "reset": "फिर से शुरू करें", "whatif": "क्या हो अगर", "try": "देखें",
+        "eligible": "संभवतः पात्र", "ineligible": "संभवतः अपात्र", "paused": "रुका हुआ, कुछ तय नहीं",
+        "open_clause": "धारा खोलें", "language": "English",
+    },
+}
+
 CSS = """
 :root { --ink:#141414; --muted:#6b6b6b; --line:#e3e1da; --paper:#fbfaf7; --green:#14532d;
         --amber:#9a3412; --pass:#166534; --fail:#b91c1c; }
@@ -120,6 +137,7 @@ def index(lang: str = "en") -> HTMLResponse:
     fs = current_facts()
     decision = decision_for(fs)
     hi = lang == "hi"
+    t = UI["hi"] if hi else UI["en"]
     labels = FIELD_LABELS_HI if hi else FIELD_LABELS
     rows = []
     for name, label in labels.items():
@@ -132,7 +150,7 @@ def index(lang: str = "en") -> HTMLResponse:
         else:
             shown = "yes" if value is True else "no" if value is False else str(value)
         action = ("<form method='post' action='/facts/%s/remove' style='margin:0'>"
-                  "<button type='submit'>Remove this fact</button></form>" % name)
+                  "<button type='submit'>%s</button></form>" % (name, t["remove"]))
         rows.append(f"<tr><td>{label}</td><td><strong>{shown}</strong></td>"
                     f"<td><span class='pill'>{fact.state.value}</span></td><td>{action}</td></tr>")
 
@@ -145,15 +163,15 @@ def index(lang: str = "en") -> HTMLResponse:
         cond_rows.append(
             f"<tr><td>{text}</td>"
             f"<td><span class='outcome {c.outcome.value}'>{c.outcome.value}</span></td>"
-            f"<td><a href='/clause/{c.clause_id}'>open clause · p.{clause.page}</a></td></tr>")
+            f"<td><a href='/clause/{c.clause_id}'>{t['open_clause']} · p.{clause.page}</a></td></tr>")
 
     if decision.verdict.value == "likely_eligible":
-        banner = (f"<div class='banner ok'><strong>Likely eligible</strong>"
+        banner = (f"<div class='banner ok'><strong>{t['eligible']}</strong>"
                   f"All required conditions pass on the confirmed facts. Benefit: one-time "
                   f"Rs {policy.benefit.get('amount_inr', 0):,}. This is a preliminary check; only "
                   f"the administering agency can grant it.</div>")
     elif decision.verdict.value == "likely_ineligible":
-        banner = (f"<div class='banner stop'><strong>Likely ineligible</strong>"
+        banner = (f"<div class='banner stop'><strong>{t['ineligible']}</strong>"
                   f"Decisive condition: {', '.join(decision.decisive_conditions)}. "
                   f"Reason codes: {', '.join(decision.reason_codes)}.</div>")
     else:
@@ -164,28 +182,28 @@ def index(lang: str = "en") -> HTMLResponse:
             parts.append("needed but not stated: " + ", ".join(decision.missing_fields))
         if not parts:
             parts.append("decisive conditions: " + ", ".join(decision.decisive_conditions))
-        banner = (f"<div class='banner pause'><strong>Paused, nothing decided</strong>"
+        banner = (f"<div class='banner pause'><strong>{t['paused']}</strong>"
                   f"The rules cannot run to a result yet. " + "; ".join(parts) +
                   ". Nothing is assumed in the meantime.</div>")
 
     body = f"""
-    <div class="card said"><h2>What she asked</h2>
+    <div class="card said"><h2>{t['asked']}</h2>
       <div class="hi">{QUESTION_HI}</div><div class="en">“{QUESTION_EN}”</div></div>
     {banner}
-    <div class="card"><h2>Confirmed facts</h2>
-      <table><tr><th>Fact</th><th>Value</th><th>State</th><th></th></tr>{''.join(rows)}</table>
-      <form method="post" action="/reset" style="margin-top:14px"><button type="submit">Reset case</button></form>
+    <div class="card"><h2>{t['facts']}</h2>
+      <table><tr><th>{t['fact']}</th><th>{t['value']}</th><th>{t['state']}</th><th></th></tr>{''.join(rows)}</table>
+      <form method="post" action="/reset" style="margin-top:14px"><button type="submit">{t['reset']}</button></form>
       <form method="post" action="/what-if" style="margin-top:12px; display:flex; gap:8px; align-items:center">
-        <span class="meta">What if</span>
+        <span class="meta">{t['whatif']}</span>
         <select name="field">{''.join(f"<option value='{n}'>{l}</option>" for n, l in FIELD_LABELS.items())}</select>
         <input name="value" placeholder="value" style="width:90px; padding:5px 8px; border:1px solid var(--line); border-radius:7px">
-        <button type="submit">Try it</button>
+        <button type="submit">{t['try']}</button>
       </form>
     </div>
-    <div class="card"><h2>Conditions, from the pinned rule</h2>
-      <table><tr><th>Condition</th><th>Outcome</th><th>Evidence</th></tr>{''.join(cond_rows)}</table>
+    <div class="card"><h2>{t['conditions']}</h2>
+      <table><tr><th>{t['condition']}</th><th>{t['outcome']}</th><th>{t['evidence']}</th></tr>{''.join(cond_rows)}</table>
     </div>
-    <p class="meta">{'<a href="/">English</a> · हिंदी' if hi else '<a href="/?lang=hi">हिंदी</a> · English'}</p>
+    <p class="meta"><a href="{'/' if hi else '/?lang=hi'}">{t['language']}</a></p>
     <p class="footer">Rule version {decision.rule_version} · source sha256 {policy.source['sha256'][:16]}… ·
       every condition links to the clause it comes from.</p>"""
     return page("Case", body)
@@ -206,6 +224,7 @@ def parse_value(raw: str):
 @app.post("/what-if", response_class=HTMLResponse)
 def what_if(field: str = Form(...), value: str = Form(...)) -> HTMLResponse:
     """Evaluate a copy with one edited fact and show exactly which condition moved."""
+    t = UI["en"]
     original_fs = current_facts()
     original = decision_for(original_fs)
     trial_fs = original_fs.copy()
@@ -222,7 +241,7 @@ def what_if(field: str = Form(...), value: str = Form(...)) -> HTMLResponse:
                 f"<tr><td>{c.statement}</td>"
                 f"<td><span class='outcome {prev.outcome.value}'>{prev.outcome.value}</span>"
                 f" → <span class='outcome {c.outcome.value}'>{c.outcome.value}</span></td>"
-                f"<td><a href='/clause/{c.clause_id}'>open clause · p.{clause.page}</a></td></tr>")
+                f"<td><a href='/clause/{c.clause_id}'>{t['open_clause']} · p.{clause.page}</a></td></tr>")
     changed = "".join(rows) or "<tr><td colspan='3'>No condition changed.</td></tr>"
     body = f"""
     <div class="card"><h2>What-if</h2>
