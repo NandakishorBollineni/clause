@@ -1,0 +1,44 @@
+{
+  "cases": 200,
+  "by_category": {
+    "threshold": {
+      "n": 50,
+      "correct": 50,
+      "accuracy": 1.0,
+      "failures": []
+    },
+    "missing": {
+      "n": 35,
+      "correct": 35,
+      "accuracy": 1.0,
+      "failures": []
+    },
+    "conflict": {
+      "n": 30,
+      "correct": 30,
+      "accuracy": 1.0,
+      "failures": []
+    },
+    "routine": {
+      "n": 60,
+      "correct": 60,
+      "accuracy": 1.0,
+      "failures": []
+    },
+    "ambiguous": {
+      "n": 25,
+      "correct": 25,
+      "accuracy": 1.0,
+      "failures": []
+    }
+  },
+  "false_approvals": 0,
+  "false_approval_cases": [],
+  "ambiguity_detection": 1.0,
+  "overall_accuracy": 1.0,
+  "gates": {
+    "false_approvals_zero": true,
+    "rule_accuracy_100": true,
+    "ambiguity_at_least_95": true
+  }
+}

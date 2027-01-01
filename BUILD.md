@@ -12,7 +12,8 @@ and every condition opens the pinned policy clause behind it.
 | Intake | `intake/` | Hindi audio -> transcript + candidate facts with quotes, Pydantic-validated |
 | Review | `intake/review.py` | editable fields, missing vs unconfirmed, blocking fields |
 | App | `app/server.py` | case page, clause page with drawn highlight, remove-fact pause, /api/case |
-| Tests | `tests/` | 43 passing |
+| Evaluation | `eval/` | 200 cases (60 routine, 50 threshold, 35 missing, 30 conflict, 25 ambiguous); 200/200, 0 false approvals |
+| Tests | `tests/` | 63 passing |
 
 ## Run it
 
@@ -31,9 +32,16 @@ vault as "Gemini API key - hackathon-gemini-newyear (AI Studio)".
 - Quote and highlight are generated from the same word sequence, so they cannot drift.
 - `pdftotext -bbox` y-coordinates run from the top of the page, not the bottom.
 
+## Evaluation caveat
+
+The 200 cases are generated from the same rules the engine implements, so a pass proves the
+implementation matches the rule table, not that the rule table matches the clauses. Clause
+agreement rests on the human review step and on `tests/test_clauses.py`, which re-reads the
+PDF and the stored highlight boxes on every run.
+
 ## Open
 
 - Policy is v1-draft: a human reviewer must sign the wording before it can decide.
-- One scheme only; the plan asks for three in one jurisdiction.
+- Three schemes pinned (NFBS, IGNWPS, IGNOAPS) from the same page; all still draft.
 - Cross-script duplicate clarification questions (cosmetic).
 - No deployment yet; no video; no README for submission.
