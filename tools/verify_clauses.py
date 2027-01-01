@@ -28,10 +28,17 @@ def tokens(text: str) -> list[str]:
     return " ".join(text.split()).split()
 
 
+def _same(word: str, wanted: str) -> bool:
+    """Footnote markers are glued to the word they follow: "household2" is "household"."""
+    if word == wanted:
+        return True
+    return word.startswith(wanted) and word[len(wanted):].isdigit()
+
+
 def ordered_subsequence(needle: list[str], hay: list[str]) -> bool:
     j = 0
     for word in hay:
-        if j < len(needle) and word == needle[j]:
+        if j < len(needle) and _same(word, needle[j]):
             j += 1
     return j == len(needle)
 
