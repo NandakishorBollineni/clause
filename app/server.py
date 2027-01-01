@@ -161,6 +161,12 @@ def index() -> HTMLResponse:
     <div class="card"><h2>Confirmed facts</h2>
       <table><tr><th>Fact</th><th>Value</th><th>State</th><th></th></tr>{''.join(rows)}</table>
       <form method="post" action="/reset" style="margin-top:14px"><button type="submit">Reset case</button></form>
+      <form method="post" action="/what-if" style="margin-top:12px; display:flex; gap:8px; align-items:center">
+        <span class="meta">What if</span>
+        <select name="field">{''.join(f"<option value='{n}'>{l}</option>" for n, l in FIELD_LABELS.items())}</select>
+        <input name="value" placeholder="value" style="width:90px; padding:5px 8px; border:1px solid var(--line); border-radius:7px">
+        <button type="submit">Try it</button>
+      </form>
     </div>
     <div class="card"><h2>Conditions, from the pinned rule</h2>
       <table><tr><th>Condition</th><th>Outcome</th><th>Evidence</th></tr>{''.join(cond_rows)}</table>
@@ -168,6 +174,56 @@ def index() -> HTMLResponse:
     <p class="footer">Rule version {decision.rule_version} · source sha256 {policy.source['sha256'][:16]}… ·
       every condition links to the clause it comes from.</p>"""
     return page("Case", body)
+
+
+def parse_value(raw: str):
+    low = raw.strip().lower()
+    if low in {"yes", "true", "1"}:
+        return True
+    if low in {"no", "false", "0"}:
+        return False
+    try:
+        return int(raw)
+    except ValueError:
+        return raw.strip()
+
+
+@app.post("/what-if", response_class=HTMLResponse)
+def what_if(field: str = Form(...), value: str = Form(...)) -> HTMLResponse:
+    """Evaluate a copy with one edited fact and show exactly which condition moved."""
+    original_fs = current_facts()
+    original = decision_for(original_fs)
+    trial_fs = original_fs.copy()
+    trial_fs.override(field, parse_value(value))
+    trial = decision_for(trial_fs)
+
+    before = {c.condition_id: c for c in original.conditions}
+    rows = []
+    for c in trial.conditions:
+        prev = before[c.condition_id]
+        if prev.outcome.value != c.outcome.value:
+            clause = policy.clause(c.clause_id)
+            rows.append(
+                f"<tr><td>{c.statement}</td>"
+                f"<td><span class='outcome {prev.outcome.value}'>{prev.outcome.value}</span>"
+                f" → <span class='outcome {c.outcome.value}'>{c.outcome.value}</span></td>"
+                f"<td><a href='/clause/{c.clause_id}'>open clause · p.{clause.page}</a></td></tr>")
+    changed = "".join(rows) or "<tr><td colspan='3'>No condition changed.</td></tr>"
+    body = f"""
+    <div class="card"><h2>What-if</h2>
+      <p>Changed <strong>{FIELD_LABELS.get(field, field)}</strong> to <strong>{value}</strong> in a copy.
+         The original case is untouched.</p>
+      <table>
+        <tr><th></th><th>Verdict</th></tr>
+        <tr><td>Original</td><td><span class="outcome">{original.verdict.value}</span></td></tr>
+        <tr><td>With this change</td><td><span class="outcome">{trial.verdict.value}</span></td></tr>
+      </table>
+    </div>
+    <div class="card"><h2>What moved</h2>
+      <table><tr><th>Condition</th><th>Outcome</th><th>Evidence</th></tr>{changed}</table>
+    </div>
+    <p><a href="/">← back to the case</a></p>"""
+    return page("What-if", body)
 
 
 @app.post("/facts/{field}/remove")

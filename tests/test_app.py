@@ -51,5 +51,14 @@ def test_clause_image_is_a_png(client):
     assert r.content[:8] == b"\x89PNG\r\n\x1a\n"
 
 
+def test_what_if_shows_the_flip_and_keeps_the_original(client):
+    r = client.post("/what-if", data={"field": "breadwinner_age_at_death", "value": "60"})
+    assert r.status_code == 200
+    assert "likely_eligible" in r.text and "likely_ineligible" in r.text
+    assert "The original case is untouched" in r.text
+    # the live case is unchanged
+    assert "Likely eligible" in client.get("/").text
+
+
 def test_unknown_clause_is_a_404(client):
     assert client.get("/clause/does.not.exist").status_code == 404
