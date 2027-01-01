@@ -125,19 +125,19 @@ FALLBACK: dict[str, FactSet] = {}
 
 
 def facts_for(request: Request) -> FactSet:
-    """The visitor's own case. Created and seeded the first time it is seen."""
+    """The visitor's own case. It starts empty: nothing is assumed about anybody."""
     case_id = request.state.case_id
     try:
         facts = STORE.load(case_id)
         if facts is None:
-            facts = seeded()
+            facts = FactSet()
             persist(case_id, facts)
             note(case_id, "case_created")
         return facts
     except StoreError:
         # A store problem must not turn the desk into an error page. Keep answering
         # from this instance's memory; /api/health is where the problem shows.
-        return FALLBACK.setdefault(case_id, seeded())
+        return FALLBACK.setdefault(case_id, FactSet())
 
 
 def persist(case_id: str, facts: FactSet) -> None:
@@ -313,7 +313,17 @@ def index(request: Request, lang: str = "en") -> HTMLResponse:
                   f"The rules cannot run to a result yet. " + "; ".join(parts) +
                   ". Nothing is assumed in the meantime.</div>")
 
+    empty = not any(fs.get(name).state is FactState.CONFIRMED for name in FIELD_LABELS)
+    start = "" if not empty else f"""
+    <div class="card"><h2>Start with a recording, or with the worked example</h2>
+      <p>Nothing has been stated about anyone yet, so the rules have nothing to run on.</p>
+      <p><a href="/ask"><strong>Record a question</strong></a> and confirm what it heard, or
+         <form method="post" action="/example" style="display:inline"><button type="submit">load the worked example</button></form>
+         (a widow with two children, as recorded in Hindi).</p>
+    </div>"""
+
     body = f"""
+    {start}
     <div class="card said"><h2>{t['asked']}</h2>
       <div class="hi">{QUESTION_HI}</div><div class="en">“{QUESTION_EN}”</div></div>
     {banner}
@@ -397,6 +407,14 @@ def what_if(request: Request, field: str = Form(...), value: str = Form(...)) ->
     return page("What-if", body)
 
 
+@app.post("/example")
+def load_example(request: Request) -> RedirectResponse:
+    """Load the worked example: one recorded Hindi question, already confirmed."""
+    persist(request.state.case_id, seeded())
+    note(request.state.case_id, "example_loaded")
+    return RedirectResponse("/", status_code=303)
+
+
 @app.post("/facts/{field}/remove")
 def remove_fact(request: Request, field: str) -> RedirectResponse:
     fs = facts_for(request)
@@ -413,7 +431,7 @@ def reset(request: Request) -> RedirectResponse:
         STORE.drop(case_id)
     except StoreError:
         pass
-    persist(case_id, seeded())
+    persist(case_id, FactSet())
     note(case_id, "reset")
     return RedirectResponse("/", status_code=303)
 

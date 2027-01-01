@@ -7,8 +7,12 @@ from app.server import COOKIE, app
 
 @pytest.fixture
 def client():
-    """A fresh client keeps its own cookie jar, so it gets its own case."""
+    """A fresh client keeps its own cookie jar, so it gets its own case.
+
+    Most tests want the worked example loaded; the ones about an empty case do not.
+    """
     with TestClient(app) as c:
+        c.post("/example", follow_redirects=True)
         yield c
 
 
@@ -30,10 +34,21 @@ def test_removing_a_fact_pauses_the_case(client):
     assert "breadwinner_age_at_death" in api["missing"]
 
 
-def test_reset_restores_the_case(client):
+def test_reset_empties_the_case_and_the_example_can_be_loaded_again(client):
     client.post("/facts/breadwinner_age_at_death/remove", follow_redirects=True)
     client.post("/reset", follow_redirects=True)
+    page = client.get("/").text
+    assert "Nothing has been stated about anyone yet" in page
+    client.post("/example", follow_redirects=True)
     assert "Likely eligible" in client.get("/").text
+
+
+def test_a_new_visitor_starts_with_nothing_assumed():
+    with TestClient(app) as fresh:
+        page = fresh.get("/").text
+        assert "Nothing has been stated about anyone yet" in page
+        assert "Likely eligible" not in page
+        assert fresh.get("/api/case").json()["verdict"] == "needs_review"
 
 
 def test_clause_page_shows_the_quote_and_source(client):
@@ -80,6 +95,8 @@ def test_vercel_rewrite_keeps_the_path():
 
 def test_each_visitor_gets_their_own_case():
     with TestClient(app) as a, TestClient(app) as b:
+        a.post("/example", follow_redirects=True)
+        b.post("/example", follow_redirects=True)
         a.post("/facts/breadwinner_age_at_death/remove", follow_redirects=True)
         assert "Paused, nothing decided" in a.get("/").text
         assert "Likely eligible" in b.get("/").text
@@ -140,7 +157,9 @@ def test_a_broken_store_still_serves_the_page(monkeypatch):
     with TestClient(app) as c:
         page = c.get("/")
         assert page.status_code == 200
-        assert "Likely eligible" in page.text
+        assert "Nothing has been stated about anyone yet" in page.text
+        assert c.post("/example", follow_redirects=True).status_code == 200
+        assert "Likely eligible" in c.get("/").text
         assert c.post("/facts/breadwinner_age_at_death/remove", follow_redirects=True).status_code == 200
         assert "Paused, nothing decided" in c.get("/").text
         assert c.get("/api/health").json()["store_healthy"] is False
