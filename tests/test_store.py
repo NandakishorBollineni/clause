@@ -189,4 +189,4 @@ def test_postgres_store_speaks_the_http_api(monkeypatch):
     # the facts travel as a jsonb parameter, not spliced into the statement
     insert = next(c for c in calls if "INSERT INTO cases" in c["query"])
     assert insert["params"][0] == "case-a"
-    assert json.loads(insert["params"][1])["bpl_status"]["value"] is True
+    assert json.loads(insert["params"][1])["breadwinner_deceased"]["value"] is True
