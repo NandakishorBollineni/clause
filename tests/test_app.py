@@ -69,3 +69,11 @@ def test_serverless_prefix_is_stripped(client):
     r = client.get("/api/index/api/case")
     assert r.status_code == 200
     assert r.json()["verdict"] in {"likely_eligible", "likely_ineligible", "needs_review"}
+
+
+def test_vercel_rewrite_keeps_the_path():
+    """Vercel must append the original path, or every route collapses to the root page."""
+    import json, pathlib
+    cfg = json.loads(pathlib.Path("vercel.json").read_text())
+    dest = cfg["rewrites"][0]["destination"]
+    assert dest.endswith("/$1"), dest
