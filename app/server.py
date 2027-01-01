@@ -11,11 +11,13 @@ import json
 import re
 from pathlib import Path
 
-from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from PIL import Image, ImageDraw
 
 from engine import FactSet, evaluate, load_policy
+from intake.gemini import ExtractionError, extract_from_audio
+from intake.review import build_review
 from engine.model import Evidence, FactState
 from engine.policy import PolicyError
 from store import StoreError, new_case_id, open_store
@@ -318,6 +320,7 @@ def index(request: Request, lang: str = "en") -> HTMLResponse:
     <div class="card"><h2>{t['facts']}</h2>
       <div class="table-wrap"><table><thead><tr><th scope="col">{t['fact']}</th><th scope="col">{t['value']}</th><th scope="col">{t['state']}</th><th scope="col"><span class="visually-hidden"></span></th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
       <form method="post" action="/reset" style="margin-top:14px"><button type="submit">{t['reset']}</button></form>
+      <p class="meta" style="margin-top:12px"><a href="/ask">Ask with a recording instead of typing</a></p>
       <form method="post" action="/what-if" style="margin-top:12px; display:flex; gap:8px; align-items:center">
         <span class="meta">{t['whatif']}</span>
         <select name="field">{''.join(f"<option value='{n}'>{l}</option>" for n, l in FIELD_LABELS.items())}</select>
@@ -477,6 +480,123 @@ async def unhandled(request: Request, exc: Exception) -> HTMLResponse:
     <div class="card"><p>Nothing about the case was changed. Reload to try again; if it
       keeps happening, the fault is here rather than in the rules.</p></div>""",
                 status_code=500)
+
+
+MAX_UPLOAD = 4 * 1024 * 1024
+
+
+def required_fields() -> list[str]:
+    return sorted({name for condition in policy.conditions for name in condition.fields})
+
+
+def ask_page(message: str = "", bad: bool = False) -> HTMLResponse:
+    note = f"<div class='msg bad'>{message}</div>" if message and bad else (
+        f"<div class='msg'>{message}</div>" if message else "")
+    body = f"""
+    {note}
+    <div class="card"><h2>Ask about a scheme</h2>
+      <p>Record the question in Hindi or English and Clause will transcribe it, propose
+         the facts it hears, and ask you to confirm each one before any rule runs.
+         Nothing is decided from a recording on its own.</p>
+      <form method="post" action="/ask" enctype="multipart/form-data">
+        <p><label for="audio"><strong>Your recording</strong> (wav or mp3, under 4 MB, up to a minute)</label><br>
+        <input id="audio" name="audio" type="file" accept="audio/*" required></p>
+        <p><button type="submit">Transcribe and review the facts</button></p>
+      </form>
+      <p class="meta">The recording is sent to Google's Gemini API to be transcribed, and is
+         not kept after the request. If the service is unavailable, the case can still be
+         filled in by hand from the case page.</p>
+    </div>
+    <p><a href="/">← back to the case</a></p>"""
+    return page("Ask", body)
+
+
+@app.get("/ask", response_class=HTMLResponse)
+def ask_form() -> HTMLResponse:
+    return ask_page()
+
+
+@app.post("/ask", response_class=HTMLResponse)
+async def ask(request: Request, audio: UploadFile = File(...)) -> HTMLResponse:
+    """One recording in, a review of candidate facts out. Never a decision."""
+    data = await audio.read()
+    if not data:
+        return ask_page("That file was empty, so there was nothing to transcribe.", bad=True)
+    if len(data) > MAX_UPLOAD:
+        return ask_page("That recording is over the 4 MB limit this deployment accepts. "
+                        "Trim it to under a minute and try again.", bad=True)
+    suffix = Path(audio.filename or "question.wav").suffix.lower()
+    if suffix not in {".wav", ".mp3", ".mpeg", ".m4a", ".ogg"}:
+        return ask_page("Clause takes wav, mp3, m4a or ogg audio.", bad=True)
+
+    import tempfile
+    tmp = Path(tempfile.mkstemp(suffix=suffix)[1])
+    try:
+        tmp.write_bytes(data)
+        extraction = extract_from_audio(tmp, required_fields=required_fields())
+    except ExtractionError as exc:
+        # A missing key or an exhausted quota must never look like a decision.
+        reason = str(exc)
+        if "GEMINI_API_KEY" in reason:
+            message = ("The transcription service is not configured on this deployment, so the "
+                       "recording could not be read. The case can still be filled in by hand.")
+        else:
+            message = ("The transcription service did not answer just now, so the recording "
+                       "could not be read. Nothing was changed. Try again in a minute, or fill "
+                       "the facts in by hand.")
+        return ask_page(message, bad=True)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+    review = build_review(extraction, required_fields())
+    rows = []
+    for f in review.fields:
+        if f.value is None and not f.required:
+            continue
+        value = "" if f.value is None else ("yes" if f.value is True else "no" if f.value is False else str(f.value))
+        quote = f"<div class='meta'>“{f.spoken_quote}”</div>" if f.spoken_quote else ""
+        required = " · needed by the rules" if f.required else ""
+        rows.append(f"""<tr><td><label for="f_{f.field}">{f.label_en}</label>{required}{quote}</td>
+          <td><input id="f_{f.field}" name="value_{f.field}" value="{value}" style="width:110px;padding:5px 8px;border:1px solid var(--line);border-radius:7px"></td>
+          <td><label><input type="checkbox" name="confirm_{f.field}" {'checked' if f.value is not None else ''}> confirm</label></td></tr>""")
+
+    questions = "".join(f"<li>{q}</li>" for q in review.questions) or "<li>None.</li>"
+    body = f"""
+    <div class="card said"><h2>What was said</h2>
+      <div class="hi">{extraction.transcript_original}</div>
+      <div class="en">“{extraction.transcript_english}”</div>
+      <p class="meta">Detected {extraction.detected_language} · transcribed by {extraction.model}</p>
+    </div>
+    <div class="banner pause" role="status"><strong>Nothing is decided yet</strong>
+      Confirm only the facts you know to be true. Anything left unticked is not used by the rules.</div>
+    <form method="post" action="/facts/apply">
+      <div class="card"><h2>Proposed facts</h2>
+        <div class="table-wrap"><table><thead><tr><th scope="col">Fact</th><th scope="col">Value</th><th scope="col">Use it</th></tr></thead>
+        <tbody>{''.join(rows)}</tbody></table></div>
+      </div>
+      <div class="card"><h2>Questions a caseworker would ask next</h2><ol>{questions}</ol></div>
+      <p><button type="submit">Use the confirmed facts</button></p>
+    </form>
+    <p><a href="/">← back to the case</a></p>"""
+    return page("Review", body)
+
+
+@app.post("/facts/apply")
+async def apply_facts(request: Request) -> RedirectResponse:
+    form = await request.form()
+    facts = facts_for(request)
+    applied = []
+    for key, value in form.items():
+        if not key.startswith("value_") or not form.get("confirm_" + key[6:]):
+            continue
+        name = key[6:]
+        if name not in FIELD_LABELS:
+            continue
+        facts.override(name, parse_value(str(value)))
+        applied.append(name)
+    persist(request.state.case_id, facts)
+    note(request.state.case_id, "facts_from_recording", {"fields": applied})
+    return RedirectResponse("/", status_code=303)
 
 
 @app.get("/api/health")

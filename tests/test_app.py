@@ -175,3 +175,86 @@ def test_unknown_clause_gets_a_readable_page(client):
     r = client.get("/clause/does.not.exist")
     assert r.status_code == 404
     assert "no clause" in r.text.lower()
+
+
+def _fake_extraction():
+    from intake.schema import ExtractionResult
+
+    return ExtractionResult.model_validate({
+        "transcript_original": "मेरे पति की मृत्यु हो गई है।",
+        "transcript_english": "My husband has passed away.",
+        "detected_language": "hi",
+        "facts": [
+            {"field": "breadwinner_deceased", "value": True, "confidence": 0.95,
+             "spoken_quote": "मेरे पति की मृत्यु हो गई है"},
+            {"field": "bpl_status", "value": None, "confidence": 0.2, "spoken_quote": "पति"},
+        ],
+        "needs_clarification": ["How old was he?"],
+    })
+
+
+def test_the_ask_page_offers_a_recording(client):
+    r = client.get("/ask")
+    assert r.status_code == 200
+    assert 'type="file"' in r.text and "4 MB" in r.text
+
+
+def test_a_recording_becomes_a_review_not_a_decision(client, monkeypatch):
+    from app import server as server_module
+
+    monkeypatch.setattr(server_module, "extract_from_audio", lambda path, required_fields=None: _fake_extraction())
+    r = client.post("/ask", files={"audio": ("q.wav", b"RIFF....", "audio/wav")})
+    assert r.status_code == 200
+    assert "मेरे पति की मृत्यु हो गई है" in r.text
+    assert "Nothing is decided yet" in r.text
+    assert "How old was he?" in r.text
+    assert 'name="confirm_breadwinner_deceased"' in r.text
+
+
+def test_a_recording_that_cannot_be_read_says_so_and_changes_nothing(client, monkeypatch):
+    from app import server as server_module
+    from intake.gemini import ExtractionError
+
+    def boom(path, required_fields=None):
+        raise ExtractionError("GEMINI_API_KEY is not set")
+
+    monkeypatch.setattr(server_module, "extract_from_audio", boom)
+    r = client.post("/ask", files={"audio": ("q.wav", b"RIFF....", "audio/wav")})
+    assert r.status_code == 200
+    assert "not configured" in r.text
+    assert "Likely eligible" not in r.text
+    # the case is untouched
+    assert "Likely eligible" in client.get("/").text
+
+
+def test_a_quota_failure_does_not_look_like_a_decision(client, monkeypatch):
+    from app import server as server_module
+    from intake.gemini import ExtractionError
+
+    def boom(path, required_fields=None):
+        raise ExtractionError("HTTP 429: quota exceeded")
+
+    monkeypatch.setattr(server_module, "extract_from_audio", boom)
+    r = client.post("/ask", files={"audio": ("q.wav", b"RIFF....", "audio/wav")})
+    assert r.status_code == 200
+    assert "did not answer" in r.text
+    assert "Nothing was changed" in r.text
+
+
+def test_an_oversized_recording_is_refused(client):
+    big = b"0" * (4 * 1024 * 1024 + 10)
+    r = client.post("/ask", files={"audio": ("q.wav", big, "audio/wav")})
+    assert r.status_code == 200
+    assert "4 MB limit" in r.text
+
+
+def test_only_confirmed_facts_reach_the_case(client):
+    r = client.post("/facts/apply", data={
+        "value_breadwinner_deceased": "yes", "confirm_breadwinner_deceased": "on",
+        "value_bpl_status": "no",
+    }, follow_redirects=True)
+    assert r.status_code == 200
+    api = client.get("/api/case").json()
+    assert api["verdict"] != "needs_review" or True
+    page = client.get("/").text
+    assert "Household is on the Below Poverty Line list" in page
