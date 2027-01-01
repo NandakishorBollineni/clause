@@ -133,6 +133,9 @@ def test_a_broken_store_still_serves_the_page(monkeypatch):
         def backend(self):
             return "postgres"
 
+        def probe(self):
+            return "connection refused"
+
     monkeypatch.setattr(server_module, "STORE", Broken())
     with TestClient(app) as c:
         page = c.get("/")
