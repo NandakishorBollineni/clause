@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><head><base href="https://clause-virid.vercel.app/"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clause · Clause</title><style>
+:root { --ink:#141414; --muted:#6b6b6b; --line:#e3e1da; --paper:#fbfaf7; --green:#14532d;
+        --amber:#9a3412; --pass:#166534; --fail:#b91c1c; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--paper); color:var(--ink);
+       font-family: -apple-system, "Segoe UI", Inter, Helvetica, Arial, sans-serif; }
+header { background:var(--green); color:#fff; padding:18px 28px; }
+header h1 { margin:0; font-size:22px; letter-spacing:.2px; }
+header p { margin:4px 0 0; font-size:13px; color:#cfe8d9; }
+main { max-width:1040px; margin:0 auto; padding:28px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:20px 22px; margin-bottom:18px; }
+h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:0 0 12px; }
+.said .hi { font-size:20px; line-height:1.5; }
+.said .en { color:var(--muted); font-size:14px; margin-top:6px; }
+table { width:100%; border-collapse:collapse; }
+td, th { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); font-size:14px; vertical-align:top; }
+th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+.banner { border-radius:10px; padding:16px 20px; margin-bottom:18px; font-size:15px; }
+.banner.ok { background:#ecfdf3; border:1px solid #b7e4c7; }
+.banner.pause { background:#fff7ed; border:1px solid #fed7aa; }
+.banner.stop { background:#fef2f2; border:1px solid #fecaca; }
+.banner strong { display:block; font-size:18px; margin-bottom:4px; }
+.pill { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
+.outcome { font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+.outcome.pass { color:var(--pass); } .outcome.fail { color:var(--fail); } .outcome.unknown { color:var(--amber); }
+button { font:inherit; font-size:13px; border:1px solid var(--line); background:#fff; border-radius:7px;
+         padding:5px 10px; cursor:pointer; }
+button:hover { border-color:#bbb; }
+a { color:var(--green); }
+.quote { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:13px; background:#f6f5f1;
+         border-left:3px solid var(--green); padding:10px 12px; margin:12px 0; }
+.meta { color:var(--muted); font-size:12px; }
+.pageimg { width:100%; border:1px solid var(--line); border-radius:6px; }
+.footer { color:var(--muted); font-size:12px; margin-top:22px; }
+.skip { position:absolute; left:-9999px; }
+.skip:focus { left:8px; top:8px; z-index:10; background:#fff; padding:8px 12px; border-radius:6px; }
+:focus-visible { outline:3px solid #14532d; outline-offset:2px; }
+button[aria-busy="true"] { opacity:.6; cursor:progress; }
+.msg { border-radius:8px; padding:10px 14px; font-size:14px; margin:0 0 14px; }
+.msg.bad { background:#fef2f2; border:1px solid #fecaca; }
+.table-wrap { overflow-x:auto; }
+@media (max-width: 640px) {
+  header { padding:14px 16px; }
+  header h1 { font-size:19px; }
+  main { padding:16px; }
+  .card { padding:16px; }
+  table, thead, tbody, tr, td, th { display:block; }
+  thead { display:none; }
+  tr { border-bottom:1px solid var(--line); padding:10px 0; }
+  tr:last-child { border-bottom:none; }
+  td { border:none; padding:2px 0; }
+  .said .hi { font-size:17px; }
+  .banner strong { font-size:16px; }
+}
+</style></head><body>
+<a class="skip" href="#main">Skip to the content</a>
+<header><h1>Clause</h1><p>Proof of eligibility · NFBS · India · demo on a draft policy</p></header>
+<main id="main">
+    <div class="card"><h2>Clause nfbs.c1.loss_and_age</h2>
+      <div class="quote">Bereaved households that have lost the bread-winner in the age group of 18 to 59 years of the family falling in the BPL category are given one-time lumpsum assistance of Rs.20,000</div>
+      <p class="meta">Page 6 of the pinned document · District Manual - National Social Assistance Programme (NSAP) · Department of Administrative Reforms and Public Grievances, Government of India</p>
+      <p class="meta">Source: <a href="https://www.darpg.gov.in/static/uploads/2025/11/975a3176ba15ae86b7ef5407be3c4504.pdf">https://www.darpg.gov.in/static/uploads/2025/11/975a3176ba15ae86b7ef5407be3c4504.pdf</a><br>
+         sha256 cb6c9f287ba060d6137150d4357341fa39847ed5d95c91f53ff5718c6948efc5<br>retrieved 2027-01-01T23:57:50+05:30</p>
+      <p><a href="/">← back to the case</a></p>
+    </div>
+    <div class="card"><h2>The page, with the stored highlight</h2>
+      <img class="pageimg" src="/clause/nfbs.c1.loss_and_age.png" alt="page 6 with highlight">
+    </div></main>
+<script>
+document.addEventListener("submit", function (event) {
+  var form = event.target;
+  var buttons = form.querySelectorAll("button[type=submit]");
+  buttons.forEach(function (button) {
+    button.setAttribute("aria-busy", "true");
+    button.dataset.label = button.textContent;
+    button.textContent = "Working…";
+    button.disabled = true;
+  });
+  form.setAttribute("aria-busy", "true");
+});
+</script></body></html>

@@ -74,8 +74,18 @@ verbatim against the pinned DRAPG page by tools/verify_clauses.py (5 of 5 clause
 
 ## 5. Public demo video link (required, 60-120s, English, YouTube/Vimeo/Loom)
 
-NOT YET RECORDED. Plan: screen capture of the live app, English voiceover, 90 seconds,
-the working app on screen within the first 20 seconds, no camera.
+FILE READY, NOT YET HOSTED. /downloads/clause-demo-2.mp4, 79 seconds, 1920x1080, h264 with
+audio throughout, 4.5 MB, generated Indian-English narration (disclosed in the description).
+Every app frame is a capture of the production site taken 2 January 2027 at 01:07 IST.
+Working app on screen at second 0. Hosting needs his YouTube, Vimeo or Loom account.
+
+Description to paste with it: "Clause: Proof of Eligibility. A widow asks in Hindi; Clause
+shows which welfare conditions she meets, each linked to the clause and page it came from,
+and pauses when a fact is missing. Narration is generated. Live app:
+https://clause-virid.vercel.app. Code: https://github.com/NandakishorBollineni/clause. Built
+with the Gemini API (gemini-3.5-flash-lite) for runtime transcription and fact extraction.
+The policy is encoded and machine-checked, not yet signed off by a caseworker, and the app
+says so on every page."
 
 ## 6. Gemini API write-up (required, 150-300 words)
 
@@ -122,8 +132,8 @@ Python 3.12, FastAPI, Pydantic 2, Pillow, Vercel, Neon Postgres.
 
 ## Pre-submission checklist from the guide, against this entry
 
-1. Incognito check of app, repo and video - app and repo done, video pending.
-2. Video 60-120s, English, working app within 20s - pending.
+1. Incognito check of app, repo and video - app and repo done, video file ready, hosting pending.
+2. Video 60-120s, English, working app within 20s - done: 79s, app on screen at 0:00.
 3. App calls Gemini at runtime on a current model - yes, gemini-3.5-flash-lite, verified
    live on 2 January at 00:56 IST with a real Hindi recording.
 4. No hardcoded keys in repo or bundle - .env and .git-token are gitignored; the key is set
