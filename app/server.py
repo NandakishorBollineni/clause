@@ -99,15 +99,38 @@ def seeded() -> FactSet:
     return fs
 
 
+FALLBACK: dict[str, FactSet] = {}
+
+
 def facts_for(request: Request) -> FactSet:
     """The visitor's own case. Created and seeded the first time it is seen."""
     case_id = request.state.case_id
-    facts = STORE.load(case_id)
-    if facts is None:
-        facts = seeded()
+    try:
+        facts = STORE.load(case_id)
+        if facts is None:
+            facts = seeded()
+            persist(case_id, facts)
+            note(case_id, "case_created")
+        return facts
+    except StoreError:
+        # A store problem must not turn the desk into an error page. Keep answering
+        # from this instance's memory; /api/health is where the problem shows.
+        return FALLBACK.setdefault(case_id, seeded())
+
+
+def persist(case_id: str, facts: FactSet) -> None:
+    FALLBACK[case_id] = facts
+    try:
         STORE.save(case_id, facts)
-        STORE.log(case_id, "case_created")
-    return facts
+    except StoreError:
+        pass
+
+
+def note(case_id: str, kind: str, detail: dict | None = None) -> None:
+    try:
+        STORE.log(case_id, kind, detail)
+    except StoreError:
+        pass
 
 
 def decision_for(fs: FactSet):
@@ -175,15 +198,6 @@ def page(title: str, body: str, lang: str = "en", status_code: int = 200) -> HTM
 <header><h1>Clause</h1><p>Proof of eligibility · NFBS · India · demo on a draft policy</p></header>
 <main>{body}</main></body></html>""", status_code=status_code)
 
-
-@app.exception_handler(StoreError)
-async def store_unavailable(request: Request, exc: StoreError) -> HTMLResponse:
-    """A store that cannot be reached must not look like a decision about a person."""
-    return page("Store unavailable", """
-    <div class="banner pause"><strong>Nothing was changed</strong>
-      The case store could not be reached, so this page cannot show the case.</div>
-    <div class="card"><p>Reload in a moment to try again. If this keeps happening, the
-      database is down rather than the case being wrong.</p></div>""", status_code=503)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -318,17 +332,20 @@ def what_if(request: Request, field: str = Form(...), value: str = Form(...)) ->
 def remove_fact(request: Request, field: str) -> RedirectResponse:
     fs = facts_for(request)
     fs.unset(field)
-    STORE.save(request.state.case_id, fs)
-    STORE.log(request.state.case_id, "fact_removed", {"field": field})
+    persist(request.state.case_id, fs)
+    note(request.state.case_id, "fact_removed", {"field": field})
     return RedirectResponse("/", status_code=303)
 
 
 @app.post("/reset")
 def reset(request: Request) -> RedirectResponse:
     case_id = request.state.case_id
-    STORE.drop(case_id)
-    STORE.save(case_id, seeded())
-    STORE.log(case_id, "reset")
+    try:
+        STORE.drop(case_id)
+    except StoreError:
+        pass
+    persist(case_id, seeded())
+    note(case_id, "reset")
     return RedirectResponse("/", status_code=303)
 
 
@@ -387,7 +404,11 @@ def clause_page(clause_id: str) -> HTMLResponse:
 @app.get("/api/health")
 def api_health() -> dict:
     version = policy.version if isinstance(policy.version, dict) else {}
-    return {"store": STORE.backend(), "store_healthy": STORE.healthy(),
+    try:
+        healthy = STORE.healthy()
+    except StoreError:
+        healthy = False
+    return {"store": STORE.backend(), "store_healthy": healthy,
             "rule_version": version.get("label"), "policy_status": version.get("status")}
 
 

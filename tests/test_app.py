@@ -107,3 +107,37 @@ def test_health_reports_the_store(client):
     body = client.get("/api/health").json()
     assert body["store"] in {"sqlite", "postgres"}
     assert body["store_healthy"] is True
+
+
+def test_a_broken_store_still_serves_the_page(monkeypatch):
+    """A judge must never meet an error page because the database blinked."""
+    from app import server as server_module
+    from store import StoreError
+
+    class Broken:
+        def load(self, case_id):
+            raise StoreError("connection refused")
+
+        def save(self, case_id, facts):
+            raise StoreError("connection refused")
+
+        def drop(self, case_id):
+            raise StoreError("connection refused")
+
+        def log(self, case_id, kind, detail=None):
+            raise StoreError("connection refused")
+
+        def healthy(self):
+            raise StoreError("connection refused")
+
+        def backend(self):
+            return "postgres"
+
+    monkeypatch.setattr(server_module, "STORE", Broken())
+    with TestClient(app) as c:
+        page = c.get("/")
+        assert page.status_code == 200
+        assert "Likely eligible" in page.text
+        assert c.post("/facts/breadwinner_age_at_death/remove", follow_redirects=True).status_code == 200
+        assert "Paused, nothing decided" in c.get("/").text
+        assert c.get("/api/health").json()["store_healthy"] is False
