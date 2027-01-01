@@ -23,6 +23,19 @@ PDF = ROOT / "sources" / "nsap-darpg-2025.pdf"
 POLICY_PATH = ROOT / "policies" / "nsap-nfbs.json"
 
 app = FastAPI(title="Clause")
+
+
+@app.middleware("http")
+async def strip_serverless_prefix(request: Request, call_next):
+    """Vercel forwards every path to /api/index, so the original path arrives prefixed.
+
+    Locally nothing matches the prefix and this is a no-op.
+    """
+    prefix = "/api/index"
+    path = request.scope.get("path", "/")
+    if path == prefix or path.startswith(prefix + "/"):
+        request.scope["path"] = path[len(prefix):] or "/"
+    return await call_next(request)
 policy = load_policy(str(POLICY_PATH))
 
 QUESTION_HI = "मेरे पति की मृत्यु हो गई है। मेरे दो बच्चे हैं। मुझे कौन सी सहायता मिल सकती है?"

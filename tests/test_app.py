@@ -62,3 +62,10 @@ def test_what_if_shows_the_flip_and_keeps_the_original(client):
 
 def test_unknown_clause_is_a_404(client):
     assert client.get("/clause/does.not.exist").status_code == 404
+
+
+def test_serverless_prefix_is_stripped(client):
+    # Vercel forwards /api/index<original path>; the app must still answer at the original path
+    r = client.get("/api/index/api/case")
+    assert r.status_code == 200
+    assert r.json()["verdict"] in {"likely_eligible", "likely_ineligible", "needs_review"}
