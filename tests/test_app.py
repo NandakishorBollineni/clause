@@ -2,15 +2,14 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.server import app, state
+from app.server import COOKIE, app
 
 
 @pytest.fixture
 def client():
-    state.clear()
+    """A fresh client keeps its own cookie jar, so it gets its own case."""
     with TestClient(app) as c:
         yield c
-    state.clear()
 
 
 def test_case_page_shows_a_decision(client):
@@ -77,3 +76,34 @@ def test_vercel_rewrite_keeps_the_path():
     cfg = json.loads(pathlib.Path("vercel.json").read_text())
     dest = cfg["rewrites"][0]["destination"]
     assert dest.endswith("/$1"), dest
+
+
+def test_each_visitor_gets_their_own_case():
+    with TestClient(app) as a, TestClient(app) as b:
+        a.post("/facts/breadwinner_age_at_death/remove", follow_redirects=True)
+        assert "Paused, nothing decided" in a.get("/").text
+        assert "Likely eligible" in b.get("/").text
+
+
+def test_the_case_survives_a_new_client_with_the_same_cookie():
+    with TestClient(app) as a:
+        a.post("/facts/breadwinner_age_at_death/remove", follow_redirects=True)
+        saved = a.cookies.get(COOKIE)
+    assert saved
+    with TestClient(app) as b:
+        b.cookies.set(COOKIE, saved)
+        assert "Paused, nothing decided" in b.get("/").text
+
+
+def test_a_forged_session_id_is_replaced():
+    with TestClient(app) as c:
+        r = c.get("/", headers={"cookie": f"{COOKIE}=not-a-valid-id"})
+        assert r.status_code == 200
+        issued = c.cookies.get(COOKIE)
+        assert issued and issued != "not-a-valid-id"
+
+
+def test_health_reports_the_store(client):
+    body = client.get("/api/health").json()
+    assert body["store"] in {"sqlite", "postgres"}
+    assert body["store_healthy"] is True

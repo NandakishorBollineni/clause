@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Request
@@ -15,8 +16,9 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from PIL import Image, ImageDraw
 
 from engine import FactSet, evaluate, load_policy
-from engine.model import FactState
+from engine.model import Evidence, FactState
 from engine.policy import PolicyError
+from store import StoreError, new_case_id, open_store
 
 ROOT = Path(__file__).resolve().parents[1]
 PDF = ROOT / "sources" / "nsap-darpg-2025.pdf"
@@ -36,6 +38,22 @@ async def strip_serverless_prefix(request: Request, call_next):
     if path == prefix or path.startswith(prefix + "/"):
         request.scope["path"] = path[len(prefix):] or "/"
     return await call_next(request)
+
+
+@app.middleware("http")
+async def attach_session(request: Request, call_next):
+    """Give every visitor an opaque case id in a cookie. The facts live in the store."""
+    existing = request.cookies.get(COOKIE, "")
+    fresh = SESSION_RE.match(existing) is None
+    case_id = new_case_id() if fresh else existing
+    request.state.case_id = case_id
+    response = await call_next(request)
+    if fresh:
+        response.set_cookie(
+            COOKIE, case_id, max_age=60 * 60 * 24 * 30,
+            httponly=True, samesite="lax", secure=request.url.scheme == "https",
+        )
+    return response
 policy = load_policy(str(POLICY_PATH))
 
 QUESTION_HI = "मेरे पति की मृत्यु हो गई है। मेरे दो बच्चे हैं। मुझे कौन सी सहायता मिल सकती है?"
@@ -68,16 +86,28 @@ SEED = {
     "children_count": 2,
 }
 
-state: dict[str, FactSet] = {}
+COOKIE = "clause_session"
+SESSION_RE = re.compile(r"^[A-Za-z0-9_-]{20,64}$")
+STORE = open_store()
 
 
-def current_facts() -> FactSet:
-    if "case" not in state:
-        fs = FactSet()
-        for name, value in SEED.items():
-            fs.set(name, value)
-        state["case"] = fs
-    return state["case"]
+def seeded() -> FactSet:
+    """The demo case: one recorded question, already confirmed into facts."""
+    fs = FactSet()
+    for name, value in SEED.items():
+        fs.set(name, value, Evidence(kind="user", ref="demo question", quote=QUESTION_EN))
+    return fs
+
+
+def facts_for(request: Request) -> FactSet:
+    """The visitor's own case. Created and seeded the first time it is seen."""
+    case_id = request.state.case_id
+    facts = STORE.load(case_id)
+    if facts is None:
+        facts = seeded()
+        STORE.save(case_id, facts)
+        STORE.log(case_id, "case_created")
+    return facts
 
 
 def decision_for(fs: FactSet):
@@ -138,16 +168,27 @@ a { color:var(--green); }
 """
 
 
-def page(title: str, body: str) -> HTMLResponse:
-    return HTMLResponse(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+def page(title: str, body: str, lang: str = "en", status_code: int = 200) -> HTMLResponse:
+    return HTMLResponse(f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} · Clause</title><style>{CSS}</style></head><body>
 <header><h1>Clause</h1><p>Proof of eligibility · NFBS · India · demo on a draft policy</p></header>
-<main>{body}</main></body></html>""")
+<main>{body}</main></body></html>""", status_code=status_code)
+
+
+@app.exception_handler(StoreError)
+async def store_unavailable(request: Request, exc: StoreError) -> HTMLResponse:
+    """A store that cannot be reached must not look like a decision about a person."""
+    return page("Store unavailable", """
+    <div class="banner pause"><strong>Nothing was changed</strong>
+      The case store could not be reached, so this page cannot show the case.</div>
+    <div class="card"><p>Reload in a moment to try again. If this keeps happening, the
+      database is down rather than the case being wrong.</p></div>""", status_code=503)
 
 
 @app.get("/", response_class=HTMLResponse)
-def index(lang: str = "en") -> HTMLResponse:
-    fs = current_facts()
+def index(request: Request, lang: str = "en") -> HTMLResponse:
+    fs = facts_for(request)
     decision = decision_for(fs)
     hi = lang == "hi"
     t = UI["hi"] if hi else UI["en"]
@@ -235,10 +276,10 @@ def parse_value(raw: str):
 
 
 @app.post("/what-if", response_class=HTMLResponse)
-def what_if(field: str = Form(...), value: str = Form(...)) -> HTMLResponse:
+def what_if(request: Request, field: str = Form(...), value: str = Form(...)) -> HTMLResponse:
     """Evaluate a copy with one edited fact and show exactly which condition moved."""
     t = UI["en"]
-    original_fs = current_facts()
+    original_fs = facts_for(request)
     original = decision_for(original_fs)
     trial_fs = original_fs.copy()
     trial_fs.override(field, parse_value(value))
@@ -274,15 +315,20 @@ def what_if(field: str = Form(...), value: str = Form(...)) -> HTMLResponse:
 
 
 @app.post("/facts/{field}/remove")
-def remove_fact(field: str) -> RedirectResponse:
-    fs = current_facts()
+def remove_fact(request: Request, field: str) -> RedirectResponse:
+    fs = facts_for(request)
     fs.unset(field)
+    STORE.save(request.state.case_id, fs)
+    STORE.log(request.state.case_id, "fact_removed", {"field": field})
     return RedirectResponse("/", status_code=303)
 
 
 @app.post("/reset")
-def reset() -> RedirectResponse:
-    state.pop("case", None)
+def reset(request: Request) -> RedirectResponse:
+    case_id = request.state.case_id
+    STORE.drop(case_id)
+    STORE.save(case_id, seeded())
+    STORE.log(case_id, "reset")
     return RedirectResponse("/", status_code=303)
 
 
@@ -338,9 +384,16 @@ def clause_page(clause_id: str) -> HTMLResponse:
     return page("Clause", body)
 
 
+@app.get("/api/health")
+def api_health() -> dict:
+    version = policy.version if isinstance(policy.version, dict) else {}
+    return {"store": STORE.backend(), "store_healthy": STORE.healthy(),
+            "rule_version": version.get("label"), "policy_status": version.get("status")}
+
+
 @app.get("/api/case")
-def api_case() -> dict:
-    decision = decision_for(current_facts())
+def api_case(request: Request) -> dict:
+    decision = decision_for(facts_for(request))
     return {"verdict": decision.verdict.value, "conditions": [
         {"id": c.condition_id, "outcome": c.outcome.value, "clause": c.clause_id}
         for c in decision.conditions], "missing": decision.missing_fields}

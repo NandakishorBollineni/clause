@@ -137,3 +137,26 @@ class FactSet:
                 history=list(fact.history),
             )
         return clone
+
+    @classmethod
+    def from_snapshot(cls, data: dict[str, Any]) -> "FactSet":
+        """Rebuild a FactSet from snapshot() output, as stored between requests."""
+        restored = cls()
+        for name, item in data.items():
+            evidence = []
+            for raw in item.get("evidence") or []:
+                raw = dict(raw)
+                if raw.get("bbox") is not None:
+                    raw["bbox"] = tuple(raw["bbox"])
+                evidence.append(Evidence(**raw))
+            restored._facts[name] = Fact(
+                field=name,
+                value=item.get("value"),
+                state=FactState(item.get("state") or FactState.MISSING.value),
+                unit=item.get("unit"),
+                period=item.get("period"),
+                evidence=evidence,
+                candidates=list(item.get("candidates") or []),
+                history=list(item.get("history") or []),
+            )
+        return restored
