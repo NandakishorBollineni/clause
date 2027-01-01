@@ -16,9 +16,9 @@ Official Rules sit on.
 
 **Title:** Clause: Proof of Eligibility
 
-**Pitch (154 characters):**
-A widow asks in Hindi. Clause shows which welfare conditions she meets, each one linked
-to the clause and page it came from, and pauses when a fact is missing.
+**Pitch (147 characters):**
+A widow asks in Hindi. Clause shows which welfare conditions she meets, each linked to
+the clause and page it came from, and pauses when a fact is missing.
 
 ## 2. Project description (required)
 
