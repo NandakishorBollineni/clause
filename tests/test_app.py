@@ -467,11 +467,11 @@ def test_the_clause_page_opens_the_pdf_at_the_cited_page(client):
     page = client.get("/clause/nfbs.c1.loss_and_age").text
     assert "/source.pdf#page=6&view=FitH" in page
     assert "<iframe" in page and 'id="pdfview"' in page
-    # a browser without a PDF viewer still sees the page, as an image of the PDF page
-    assert 'id="pdffallback"' in page
+    # the page image is always there, so a browser without a PDF viewer still sees the page
     assert "/clause/nfbs.c1.loss_and_age.png" in page
     assert "stored highlight" in page
-    assert "navigator.mimeTypes" in page
+    # the image comes before the embedded viewer, so a blank viewer never hides the page
+    assert page.index("/clause/nfbs.c1.loss_and_age.png") < page.index('id="pdfview"')
 
 
 def test_the_pdf_link_follows_the_page_of_each_clause(client):

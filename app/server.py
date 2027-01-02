@@ -234,8 +234,9 @@ UI = {
         "pdf_open": "Open page {page} of the PDF in a new tab",
         "highlight_note": ("The same page with the stored highlight drawn on it, exactly as the rule "
                            "engine holds it."),
-        "pdf_fallback": ("This browser has no built-in PDF viewer, so page {page} is shown as an "
-                         "image of the PDF page. Open the PDF below to read it in your own reader."),
+        "pdf_fallback": ("If the box above stays empty, this browser has no built-in PDF viewer. "
+                         "The page image above it is the same page, and the link below opens the PDF "
+                         "in your own reader."),
     },
     "hi": {
         "asked": "उन्होंने क्या पूछा", "facts": "पुष्ट तथ्य", "conditions": "शर्तें, तय नियम से",
@@ -290,8 +291,8 @@ UI = {
                      "ताकि आप आसपास की तालिका भी देख सकें।"),
         "pdf_open": "पृष्ठ {page} की पीडीएफ़ नए टैब में खोलें",
         "highlight_note": "यही पृष्ठ, संग्रहित चिह्न के साथ, जैसा नियम इंजन रखता है।",
-        "pdf_fallback": ("इस ब्राउज़र में पीडीएफ़ व्यूअर नहीं है, इसलिए पृष्ठ {page} पीडीएफ़ पृष्ठ की "
-                         "तस्वीर के रूप में दिखाया गया है। पीडीएफ़ नीचे खोलकर अपने रीडर में पढ़ें।"),
+        "pdf_fallback": ("अगर ऊपर का बॉक्स खाली रहे तो इस ब्राउज़र में पीडीएफ़ व्यूअर नहीं है। ऊपर दी "
+                         "तस्वीर वही पृष्ठ है, और नीचे का लिंक पीडीएफ़ को आपके रीडर में खोलता है।"),
     },
 }
 
@@ -356,24 +357,6 @@ button[aria-busy="true"] { opacity:.6; cursor:progress; }
 """
 
 
-PDF_JS = """
-(function () {
-  var has = false;
-  try {
-    has = !!(navigator.mimeTypes && navigator.mimeTypes['application/pdf']) ||
-          (navigator.plugins && Array.prototype.some.call(navigator.plugins, function (p) {
-             return /pdf/i.test(p.name);
-          }));
-  } catch (e) { has = false; }
-  var frame = document.getElementById("pdfview");
-  var fallback = document.getElementById("pdffallback");
-  if (has && frame) {
-    frame.hidden = false;
-    if (fallback) fallback.hidden = true;
-  }
-})();
-"""
-
 BUSY_JS = """
 document.addEventListener("submit", function (event) {
   var form = event.target;
@@ -396,7 +379,7 @@ def page(title: str, body: str, lang: str = "en", status_code: int = 200) -> HTM
 <a class="skip" href="#main">Skip to the content</a>
 <header><h1>Clause</h1><p>{UI.get(lang, UI['en'])['header_sub']}</p></header>
 <main id="main">{body}</main>
-<script>{BUSY_JS}</script><script>{PDF_JS}</script></body></html>""", status_code=status_code)
+<script>{BUSY_JS}</script></body></html>""", status_code=status_code)
 
 
 
@@ -663,18 +646,16 @@ def clause_page(clause_id: str, lang: str = "en") -> HTMLResponse:
          sha256 {src['sha256']}<br>retrieved {src['retrieved_at']}</p>
       <p><a href="/{'?lang=hi' if hi else ''}">{t['back_case']}</a></p>
     </div>
-    <div class="card"><h2>{t['pdf_h']}</h2>
-      <p class="meta">{t['pdf_note'].format(page=clause.page)}</p>
-      <iframe class="pdfview" id="pdfview" src="/source.pdf#page={clause.page}&view=FitH"
-              title="{t['pdf_h']} - page {clause.page}" loading="lazy" hidden></iframe>
-      <img class="pageimg" id="pdffallback" src="/clause/{clause.clause_id}.png"
-           alt="page {clause.page} of the pinned document">
-      <p class="meta">{t['pdf_fallback'].format(page=clause.page)}</p>
-      <p class="meta"><a href="/source.pdf#page={clause.page}&view=FitH" target="_blank" rel="noopener">{t['pdf_open'].format(page=clause.page)}</a></p>
-    </div>
     <div class="card"><h2>{t['page_highlight']}</h2>
       <p class="meta">{t['highlight_note']}</p>
       <img class="pageimg" src="/clause/{clause.clause_id}.png" alt="page {clause.page} with highlight">
+    </div>
+    <div class="card"><h2>{t['pdf_h']}</h2>
+      <p class="meta">{t['pdf_note'].format(page=clause.page)}</p>
+      <iframe class="pdfview" id="pdfview" src="/source.pdf#page={clause.page}&view=FitH"
+              title="{t['pdf_h']} - page {clause.page}" loading="lazy"></iframe>
+      <p class="meta">{t['pdf_fallback'].format(page=clause.page)}</p>
+      <p class="meta"><a href="/source.pdf#page={clause.page}&view=FitH" target="_blank" rel="noopener">{t['pdf_open'].format(page=clause.page)}</a></p>
     </div>"""
     return page("Clause", body, lang=lang)
 
