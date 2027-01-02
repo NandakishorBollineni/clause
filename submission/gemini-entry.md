@@ -43,7 +43,7 @@ result. The three schemes covered are NFBS (Rs 20,000 on the death of a bread-wi
 IGNWPS (widow pension) and IGNOAPS (old-age pension).
 
 Under the hood: a FastAPI app on Vercel, cases stored in Postgres (Neon) behind an opaque
-session cookie, an append-only event log per case, 99 tests including a 200-case evaluation
+session cookie, an append-only event log per case, 102 tests including a 200-case evaluation
 suite, and no API key in the browser.
 
 The limit, stated plainly: the policy is encoded and machine-checked, but it is not yet
@@ -74,10 +74,10 @@ verbatim against the pinned DRAPG page by tools/verify_clauses.py (5 of 5 clause
 
 ## 5. Public demo video link (required, 60-120s, English, YouTube/Vimeo/Loom)
 
-FILE READY, NOT YET HOSTED. /downloads/clause-demo-2.mp4, 79 seconds, 1920x1080, h264 with
+FILE READY, NOT YET HOSTED. /downloads/clause-demo-v3.mp4, 87 seconds, 1920x1080, h264 with
 audio throughout, 4.5 MB, generated Indian-English narration (disclosed in the description).
 Every app frame is a capture of the production site taken 2 January 2027 at 01:07 IST.
-Working app on screen at second 0. Hosting needs his YouTube, Vimeo or Loom account.
+Working app on screen at second 0. The cut includes the refusal scene: a recorded question proposes facts, none is ticked, and the case stops and names the fact it is waiting for. Hosting needs his YouTube, Vimeo or Loom account.
 
 Description to paste with it: "Clause: Proof of Eligibility. A widow asks in Hindi; Clause
 shows which welfare conditions she meets, each linked to the clause and page it came from,
@@ -133,7 +133,7 @@ Python 3.12, FastAPI, Pydantic 2, Pillow, Vercel, Neon Postgres.
 ## Pre-submission checklist from the guide, against this entry
 
 1. Incognito check of app, repo and video - app and repo done, video file ready, hosting pending.
-2. Video 60-120s, English, working app within 20s - done: 79s, app on screen at 0:00.
+2. Video 60-120s, English, working app within 20s - done: 87s, app on screen at 0:00, refusal scene included.
 3. App calls Gemini at runtime on a current model - yes, gemini-3.5-flash-lite, verified
    live on 2 January at 00:56 IST with a real Hindi recording.
 4. No hardcoded keys in repo or bundle - .env and .git-token are gitignored; the key is set

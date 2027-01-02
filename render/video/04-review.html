@@ -59,8 +59,8 @@ button[aria-busy="true"] { opacity:.6; cursor:progress; }
 <header><h1>Clause</h1><p>Proof of eligibility · NFBS · India · demo on a draft policy</p></header>
 <main id="main">
     <div class="card said"><h2>What was said</h2>
-      <div class="hi">मेरे पति की मृत्यु हो गई है। मेरे दो बच्चे हैं। मुझे कौन सी सहायता मिल सकती है?</div>
-      <div class="en">“My husband has died. I have two children. Which assistance can I get?”</div>
+      <div class="hi">मेरे पति की मृत्यु हो गई है, मेरे दो बच्चे हैं, मुझे कौन सी सहायता मिल सकती है?</div>
+      <div class="en">“My husband has died, I have two children, what assistance can I get?”</div>
       <p class="meta">Detected hi · transcribed by gemini-3.5-flash-lite</p>
     </div>
     <div class="banner pause" role="status"><strong>Nothing is decided yet</strong>
@@ -68,19 +68,19 @@ button[aria-busy="true"] { opacity:.6; cursor:progress; }
     <form method="post" action="/facts/apply">
       <div class="card"><h2>Proposed facts</h2>
         <div class="table-wrap"><table><thead><tr><th scope="col">Fact</th><th scope="col">Value</th><th scope="col">Use it</th></tr></thead>
-        <tbody><tr><td><label for="f_applicant_is_surviving_head">Is the applicant the surviving head of the household?</label> · needed by the rules</td>
-          <td><input id="f_applicant_is_surviving_head" name="value_applicant_is_surviving_head" value="" style="width:110px;padding:5px 8px;border:1px solid var(--line);border-radius:7px"></td>
-          <td><label><input type="checkbox" name="confirm_applicant_is_surviving_head" > confirm</label></td></tr><tr><td><label for="f_bpl_status">Is the family on the Below Poverty Line list?</label> · needed by the rules</td>
+        <tbody><tr><td><label for="f_applicant_is_surviving_head">Is the applicant the surviving head of the household?</label> · needed by the rules<div class='meta'>“मेरे पति की मृत्यु हो गई है, मेरे दो बच्चे हैं”</div></td>
+          <td><input id="f_applicant_is_surviving_head" name="value_applicant_is_surviving_head" value="yes" style="width:110px;padding:5px 8px;border:1px solid var(--line);border-radius:7px"></td>
+          <td><label><input type="checkbox" name="confirm_applicant_is_surviving_head"> confirm</label></td></tr><tr><td><label for="f_bpl_status">Is the family on the Below Poverty Line list?</label> · needed by the rules</td>
           <td><input id="f_bpl_status" name="value_bpl_status" value="" style="width:110px;padding:5px 8px;border:1px solid var(--line);border-radius:7px"></td>
-          <td><label><input type="checkbox" name="confirm_bpl_status" > confirm</label></td></tr><tr><td><label for="f_breadwinner_age_at_death">How old was the bread-winner at death?</label> · needed by the rules</td>
+          <td><label><input type="checkbox" name="confirm_bpl_status"> confirm</label></td></tr><tr><td><label for="f_breadwinner_age_at_death">How old was the bread-winner at death?</label> · needed by the rules</td>
           <td><input id="f_breadwinner_age_at_death" name="value_breadwinner_age_at_death" value="" style="width:110px;padding:5px 8px;border:1px solid var(--line);border-radius:7px"></td>
-          <td><label><input type="checkbox" name="confirm_breadwinner_age_at_death" > confirm</label></td></tr><tr><td><label for="f_breadwinner_deceased">Has the family's bread-winner died?</label> · needed by the rules<div class='meta'>“मेरे पति की मृत्यु हो गई है”</div></td>
+          <td><label><input type="checkbox" name="confirm_breadwinner_age_at_death"> confirm</label></td></tr><tr><td><label for="f_breadwinner_deceased">Has the family's bread-winner died?</label> · needed by the rules<div class='meta'>“मेरे पति की मृत्यु हो गई है”</div></td>
           <td><input id="f_breadwinner_deceased" name="value_breadwinner_deceased" value="yes" style="width:110px;padding:5px 8px;border:1px solid var(--line);border-radius:7px"></td>
-          <td><label><input type="checkbox" name="confirm_breadwinner_deceased" checked> confirm</label></td></tr><tr><td><label for="f_children_count">How many children are in the household?</label><div class='meta'>“मेरे दो बच्चे हैं”</div></td>
+          <td><label><input type="checkbox" name="confirm_breadwinner_deceased"> confirm</label></td></tr><tr><td><label for="f_children_count">How many children are in the household?</label><div class='meta'>“मेरे दो बच्चे हैं”</div></td>
           <td><input id="f_children_count" name="value_children_count" value="2" style="width:110px;padding:5px 8px;border:1px solid var(--line);border-radius:7px"></td>
-          <td><label><input type="checkbox" name="confirm_children_count" checked> confirm</label></td></tr></tbody></table></div>
+          <td><label><input type="checkbox" name="confirm_children_count"> confirm</label></td></tr></tbody></table></div>
       </div>
-      <div class="card"><h2>Questions a caseworker would ask next</h2><ol><li>What was the age of your husband at the time of his death?</li><li>Do you have a BPL card or ration card?</li></ol></div>
+      <div class="card"><h2>Questions a caseworker would ask next</h2><ol><li>What was the age of your husband at the time of his death?</li></ol></div>
       <p><button type="submit">Use the confirmed facts</button></p>
     </form>
     <p><a href="/">← back to the case</a></p></main>
