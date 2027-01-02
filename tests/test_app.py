@@ -277,3 +277,42 @@ def test_only_confirmed_facts_reach_the_case(client):
     assert api["verdict"] != "needs_review" or True
     page = client.get("/").text
     assert "Household is on the Below Poverty Line list" in page
+
+
+def test_nothing_from_the_recording_arrives_pre_accepted(client, monkeypatch):
+    from app import server as server_module
+
+    monkeypatch.setattr(server_module, "extract_from_audio", lambda path, required_fields=None: _fake_extraction())
+    html = client.post("/ask", files={"audio": ("q.wav", b"RIFF....", "audio/wav")}).text
+    # every confirm box is rendered unchecked, including the one for a fact with a value
+    assert 'name="confirm_breadwinner_deceased"> confirm' in html
+    assert "checked" not in html.split('name="confirm_breadwinner_deceased"')[0][-40:]
+    assert 'name="confirm_breadwinner_deceased" checked' not in html
+
+
+def test_unconfirmed_facts_stop_the_decision_and_are_named():
+    """A fresh visitor: the recording proposes facts, nothing is ticked, nothing is decided."""
+    with TestClient(app) as c:
+        c.post("/facts/apply", data={
+            "value_breadwinner_deceased": "yes",
+            "value_children_count": "2",
+            "value_breadwinner_age_at_death": "45",
+        }, follow_redirects=True)
+        page = c.get("/").text
+        assert "Paused, nothing decided" in page
+        assert "waiting for your confirmation" in page
+        assert "breadwinner_age_at_death" in page
+        assert "Likely eligible" not in page
+        assert c.get("/api/case").json()["verdict"] == "needs_review"
+
+
+def test_a_ticked_fact_is_confirmed_and_an_unticked_one_is_not():
+    with TestClient(app) as c:
+        c.post("/facts/apply", data={
+            "value_breadwinner_deceased": "yes", "confirm_breadwinner_deceased": "on",
+            "value_children_count": "2",
+        }, follow_redirects=True)
+        page = c.get("/").text
+        assert "waiting for your confirmation" in page
+        assert "children_count" in page
+        assert c.get("/api/case").json()["verdict"] == "needs_review"

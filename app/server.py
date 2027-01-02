@@ -576,7 +576,7 @@ async def ask(request: Request, audio: UploadFile = File(...)) -> HTMLResponse:
         required = " · needed by the rules" if f.required else ""
         rows.append(f"""<tr><td><label for="f_{f.field}">{f.label_en}</label>{required}{quote}</td>
           <td><input id="f_{f.field}" name="value_{f.field}" value="{value}" style="width:110px;padding:5px 8px;border:1px solid var(--line);border-radius:7px"></td>
-          <td><label><input type="checkbox" name="confirm_{f.field}" {'checked' if f.value is not None else ''}> confirm</label></td></tr>""")
+          <td><label><input type="checkbox" name="confirm_{f.field}"> confirm</label></td></tr>""")
 
     questions = "".join(f"<li>{q}</li>" for q in review.questions) or "<li>None.</li>"
     body = f"""
@@ -603,17 +603,29 @@ async def ask(request: Request, audio: UploadFile = File(...)) -> HTMLResponse:
 async def apply_facts(request: Request) -> RedirectResponse:
     form = await request.form()
     facts = facts_for(request)
-    applied = []
+    applied, left_unconfirmed = [], []
     for key, value in form.items():
-        if not key.startswith("value_") or not form.get("confirm_" + key[6:]):
+        if not key.startswith("value_"):
             continue
         name = key[6:]
         if name not in FIELD_LABELS:
             continue
-        facts.override(name, parse_value(str(value)))
-        applied.append(name)
+        raw = str(value).strip()
+        if not raw:
+            continue
+        if form.get("confirm_" + name):
+            facts.override(name, parse_value(raw))
+            applied.append(name)
+        elif facts.get(name).state is not FactState.CONFIRMED:
+            # Proposed by the model, not confirmed by the applicant: kept as a candidate
+            # so the case can say it is waiting, and never used by the rules. A value the
+            # applicant already confirmed is not quietly replaced by a model guess.
+            facts.propose(name, parse_value(raw), Evidence(kind="model", ref="recording",
+                                                          quote="proposed by transcription"))
+            left_unconfirmed.append(name)
     persist(request.state.case_id, facts)
-    note(request.state.case_id, "facts_from_recording", {"fields": applied})
+    note(request.state.case_id, "facts_from_recording",
+         {"confirmed": applied, "waiting_for_confirmation": left_unconfirmed})
     return RedirectResponse("/", status_code=303)
 
 
