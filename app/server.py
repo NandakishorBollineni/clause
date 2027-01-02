@@ -16,7 +16,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from PIL import Image, ImageDraw
 
 from engine import FactSet, evaluate, load_policy
-from intake.gemini import ExtractionError, extract_from_audio
+from intake.gemini import ExtractionError, extract_from_audio, extract_from_document
 from intake.review import build_review
 from engine.model import Evidence, FactState
 from engine.policy import PolicyError
@@ -197,6 +197,7 @@ UI = {
         "start_body": "Nothing has been stated about anyone yet, so the rules have nothing to run on.",
         "example_note": "(a widow with two children, as recorded in Hindi).",
         "ask_link": "Ask with a recording instead of typing",
+        "upload_link": "Fill the facts from a document photo",
         "waiting": "waiting for your confirmation",
         "needed": "needed but not stated",
         "decisive": "decisive conditions",
@@ -245,6 +246,7 @@ UI = {
         "start_body": "किसी के बारे में अभी कुछ नहीं कहा गया, इसलिए नियमों के पास चलाने को कुछ नहीं है।",
         "example_note": "(एक विधवा, दो बच्चे, जैसा हिंदी में रिकॉर्ड किया गया)।",
         "ask_link": "टाइप करने के बजाय रिकॉर्डिंग से पूछें",
+        "upload_link": "दस्तावेज़ की फ़ोटो से तथ्य भरें",
         "waiting": "आपकी पुष्टि की प्रतीक्षा",
         "needed": "ज़रूरी, पर कहा नहीं गया",
         "decisive": "निर्णायक शर्तें",
@@ -416,7 +418,8 @@ def index(request: Request, lang: str = "en") -> HTMLResponse:
     <div class="card"><h2>{t['facts']}</h2>
       <div class="table-wrap"><table><thead><tr><th scope="col">{t['fact']}</th><th scope="col">{t['value']}</th><th scope="col">{t['state']}</th><th scope="col"><span class="visually-hidden"></span></th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
       <form method="post" action="/reset" style="margin-top:14px"><button type="submit">{t['reset']}</button></form>
-      <p class="meta" style="margin-top:12px"><a href="{ask_href}">{t['ask_link']}</a></p>
+      <p class="meta" style="margin-top:12px"><a href="{ask_href}">{t['ask_link']}</a> ·
+         <a href="/upload{'?lang=hi' if hi else ''}">{t['upload_link']}</a></p>
       <form method="post" action="/what-if" style="margin-top:12px; display:flex; gap:8px; align-items:center">
         <span class="meta">{t['whatif']}</span>
         <select name="field">{''.join(f"<option value='{n}'>{l}</option>" for n, l in labels.items())}</select>
@@ -671,6 +674,12 @@ async def ask(request: Request, audio: UploadFile = File(...), lang: str = Form(
     finally:
         tmp.unlink(missing_ok=True)
 
+    return render_review(extraction, lang)
+
+
+def render_review(extraction, lang: str) -> HTMLResponse:
+    """The one review screen. Every box arrives unticked, whatever the source was."""
+    t = UI["hi"] if lang == "hi" else UI["en"]
     review = build_review(extraction, required_fields())
     rows = []
     for f in review.fields:
@@ -704,6 +713,100 @@ async def ask(request: Request, audio: UploadFile = File(...), lang: str = Form(
     </form>
     <p><a href="/{'?lang=hi' if lang == 'hi' else ''}">{t['back_case']}</a></p>"""
     return page("Review", body, lang=lang)
+
+
+DOC_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
+             ".webp": "image/webp", ".heic": "image/heic", ".pdf": "application/pdf"}
+
+
+def upload_page(message: str = "", bad: bool = False, lang: str = "en") -> HTMLResponse:
+    t = UI["hi"] if lang == "hi" else UI["en"]
+    note = f"<div class='msg bad'>{message}</div>" if message and bad else (
+        f"<div class='msg'>{message}</div>" if message else "")
+    back = "/?lang=hi" if lang == "hi" else "/"
+    if lang == "hi":
+        heading = "दस्तावेज़ की फ़ोटो से तथ्य भरें"
+        intro = ("राशन कार्ड, बीपीएल कार्ड, मृत्यु प्रमाण पत्र या बैंक पासबुक की साफ़ फ़ोटो अपलोड करें। "
+                 "क्लॉज़ सिर्फ़ वही पढ़ेगा जो दस्तावेज़ पर छपा है, हर तथ्य के साथ छपे शब्द दिखाएगा, और "
+                 "कोई भी नियम चलने से पहले हर तथ्य की पुष्टि आपसे माँगेगा।")
+        label = "दस्तावेज़ की फ़ोटो (jpg, png, webp, heic या pdf, 4 MB से कम)"
+        button = "दस्तावेज़ पढ़कर तथ्य दिखाएँ"
+        note_text = ("फ़ोटो सिर्फ़ पढ़ने के लिए Google के Gemini API को भेजी जाती है और अनुरोध के बाद "
+                     "नहीं रखी जाती। दस्तावेज़ सिर्फ़ वही साबित करता है जो उस पर छपा है।")
+        link = "रिकॉर्डिंग से पूछें"
+        title = "दस्तावेज़"
+    else:
+        heading = "Fill the facts from a photo of a document"
+        intro = ("Upload a clear photo of a ration card, BPL card, death certificate or bank passbook. "
+                 "Clause reads only what the document prints, shows the printed words behind each fact, "
+                 "and asks you to confirm every fact before any rule runs.")
+        label = "Photo of the document (jpg, png, webp, heic or pdf, under 4 MB)"
+        button = "Read the document and review the facts"
+        note_text = ("The photo is sent to Google's Gemini API to be read, and is not kept after the "
+                     "request. A document proves only what it prints.")
+        link = "Ask with a recording instead"
+        title = "Document"
+    body = f"""
+    {note}
+    <div class="card"><h2>{heading}</h2>
+      <p>{intro}</p>
+      <form method="post" action="/upload" enctype="multipart/form-data">
+        <input type="hidden" name="lang" value="{lang}">
+        <p><label for="document"><strong>{label}</strong></label><br>
+        <input id="document" name="document" type="file" accept="image/*,application/pdf" required></p>
+        <p><button type="submit">{button}</button></p>
+      </form>
+      <p class="meta">{note_text}</p>
+      <p><a href="/ask{'?lang=hi' if lang == 'hi' else ''}">{link}</a></p>
+    </div>
+    <p><a href="{back}">{t['back_case']}</a></p>"""
+    return page(title, body, lang=lang)
+
+
+@app.get("/upload", response_class=HTMLResponse)
+def upload_form(lang: str = "en") -> HTMLResponse:
+    return upload_page(lang="hi" if lang == "hi" else "en")
+
+
+@app.post("/upload", response_class=HTMLResponse)
+async def upload(request: Request, document: UploadFile = File(...),
+                 lang: str = Form("en")) -> HTMLResponse:
+    """A photo in, the same unticked review out. Never a decision."""
+    lang = "hi" if lang == "hi" else "en"
+    data = await document.read()
+    if not data:
+        return upload_page("That file was empty, so there was nothing to read." if lang == "en"
+                           else "फ़ाइल खाली थी, इसलिए पढ़ने को कुछ नहीं था।", bad=True, lang=lang)
+    if len(data) > MAX_UPLOAD:
+        return upload_page("That file is over the 4 MB limit this deployment accepts." if lang == "en"
+                           else "फ़ाइल 4 MB की सीमा से बड़ी है।", bad=True, lang=lang)
+    suffix = Path(document.filename or "document.jpg").suffix.lower()
+    if suffix not in DOC_TYPES:
+        return upload_page("Clause takes a jpg, png, webp, heic or pdf document." if lang == "en"
+                           else "क्लॉज़ jpg, png, webp, heic या pdf लेता है।", bad=True, lang=lang)
+
+    import tempfile
+    tmp = Path(tempfile.mkstemp(suffix=suffix)[1])
+    try:
+        tmp.write_bytes(data)
+        extraction = extract_from_document(tmp, required_fields=required_fields())
+    except ExtractionError as exc:
+        reason = str(exc)
+        if lang == "hi":
+            message = ("पढ़ने की सेवा इस डिप्लॉयमेंट पर सेट नहीं है, इसलिए दस्तावेज़ पढ़ा नहीं जा सका। "
+                       "मामला हाथ से भरा जा सकता है।" if "GEMINI_API_KEY" in reason else
+                       "पढ़ने की सेवा ने अभी जवाब नहीं दिया, इसलिए दस्तावेज़ पढ़ा नहीं जा सका। कुछ नहीं बदला।")
+        elif "GEMINI_API_KEY" in reason:
+            message = ("The document reader is not configured on this deployment, so the file could "
+                       "not be read. The case can still be filled in by hand.")
+        else:
+            message = ("The document reader did not answer just now, so the file could not be read. "
+                       "Nothing was changed. Try again in a minute, or fill the facts in by hand.")
+        return upload_page(message, bad=True, lang=lang)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+    return render_review(extraction, lang)
 
 
 @app.post("/facts/apply")

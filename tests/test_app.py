@@ -383,3 +383,73 @@ def test_the_hindi_pages_carry_the_draft_policy_line_in_hindi():
             page = c.get(path).text
             assert "ड्राफ़्ट नीति" in page, path
             assert "demo on a draft policy" not in page, path
+
+
+def _fake_document_extraction():
+    from intake.schema import ExtractionResult
+
+    return ExtractionResult.model_validate({
+        "transcript_original": "Ration Card / BPL-1234567 / Head: Sunita Devi / Members: 4",
+        "transcript_english": "Ration card, number BPL-1234567, head Sunita Devi, four members.",
+        "detected_language": "en",
+        "facts": [
+            {"field": "bpl_status", "value": True, "confidence": 0.9,
+             "spoken_quote": "Ration Card / BPL-1234567"},
+            {"field": "children_count", "value": 4, "confidence": 0.6,
+             "spoken_quote": "Members: 4"},
+        ],
+        "needs_clarification": ["Is the applicant the surviving head of the household?"],
+    })
+
+
+def test_the_upload_page_takes_a_document_photo(client):
+    r = client.get("/upload")
+    assert r.status_code == 200
+    assert 'type="file"' in r.text and "4 MB" in r.text
+
+
+def test_a_document_photo_becomes_the_same_unticked_review(client, monkeypatch):
+    from app import server as server_module
+
+    monkeypatch.setattr(server_module, "extract_from_document",
+                        lambda path, required_fields=None: _fake_document_extraction())
+    r = client.post("/upload", files={"document": ("card.jpg", b"\xff\xd8\xff\xe0", "image/jpeg")})
+    assert r.status_code == 200
+    assert "Ration Card / BPL-1234567" in r.text          # the printed words are shown
+    assert "Nothing is decided yet" in r.text
+    assert 'name="confirm_bpl_status"> confirm' in r.text
+    assert 'name="confirm_bpl_status" checked' not in r.text
+
+
+def test_a_document_that_cannot_be_read_changes_nothing(client, monkeypatch):
+    from app import server as server_module
+    from intake.gemini import ExtractionError
+
+    def boom(path, required_fields=None):
+        raise ExtractionError("GEMINI_API_KEY is not set")
+
+    monkeypatch.setattr(server_module, "extract_from_document", boom)
+    r = client.post("/upload", files={"document": ("card.jpg", b"\xff\xd8\xff\xe0", "image/jpeg")})
+    assert r.status_code == 200
+    assert "not configured" in r.text
+    assert "Likely eligible" not in r.text
+
+
+def test_the_upload_refuses_a_file_it_cannot_read(client):
+    r = client.post("/upload", files={"document": ("notes.txt", b"hello", "text/plain")})
+    assert r.status_code == 200
+    assert "jpg, png, webp, heic or pdf" in r.text
+
+
+def test_document_intake_speaks_hindi(client, monkeypatch):
+    from app import server as server_module
+
+    monkeypatch.setattr(server_module, "extract_from_document",
+                        lambda path, required_fields=None: _fake_document_extraction())
+    page = client.get("/upload?lang=hi").text
+    assert '<html lang="hi">' in page
+    review = client.post("/upload", data={"lang": "hi"},
+                         files={"document": ("card.jpg", b"\xff\xd8\xff\xe0", "image/jpeg")}).text
+    assert '<html lang="hi">' in review
+    assert "अभी कुछ तय नहीं हुआ" in review
+    assert 'name="lang" value="hi"' in review

@@ -148,6 +148,12 @@ def extract_from_audio(path: str | Path, model: str | None = None, timeout: int 
             "responseSchema": RESPONSE_SCHEMA,
         },
     }
+    return _generate(payload, model, timeout, attempts)
+
+
+def _generate(payload: dict, model: str | None = None, timeout: int = 60,
+              attempts: int = 3) -> ExtractionResult:
+    """Send one request and turn the answer into a validated ExtractionResult."""
     model = model or _env("GEMINI_MODEL") or DEFAULT_MODEL
     url = f"{API_ROOT}/models/{model}:generateContent"
     body = json.dumps(payload).encode()
@@ -193,3 +199,52 @@ def extract_from_audio(path: str | Path, model: str | None = None, timeout: int 
         raise ExtractionError(f"model output failed validation: {exc}") from exc
     result.model = model
     return result
+
+
+DOCUMENT_PROMPT = """You are the intake step of a benefits-eligibility assistant used in India.
+
+You will see one photograph of a document an applicant has: a ration card, a BPL card, a
+death certificate, a bank passbook page or a pension order.
+
+1. Transcribe the printed text you can actually read. If part of it is unreadable, say so in
+   the transcript rather than guessing.
+2. Extract only facts the document itself states, using the allowed fields.
+   - Use null when the document does not state it. Never infer a value from the type of
+     document, from what such documents usually say, or from another field.
+   - For every value, spoken_quote must be the exact printed words that support it. If you
+     cannot quote them, do not return the field.
+3. List in needs_clarification the questions a caseworker would have to ask next.
+
+A document proves only what it prints. A name on a ration card does not prove who the head of
+the household is, and a death certificate does not prove the household is on the BPL list.
+Do not add commentary outside the JSON."""
+
+
+def extract_from_document(path: str | Path, model: str | None = None, timeout: int = 60,
+                          attempts: int = 3, required_fields: list[str] | None = None) -> ExtractionResult:
+    """A photo of a document in, the same candidate facts out."""
+    doc = Path(path)
+    if not doc.exists():
+        raise ExtractionError(f"document file not found: {doc}")
+    suffix = doc.suffix.lower()
+    mime = {".pdf": "application/pdf", ".png": "image/png", ".webp": "image/webp",
+            ".heic": "image/heic"}.get(suffix, "image/jpeg")
+    prompt = DOCUMENT_PROMPT
+    if required_fields:
+        prompt += ("\n\nThe rules for the scheme this applicant is asking about need these facts: "
+                   + ", ".join(required_fields)
+                   + ". Ask for the ones the document does not state, most decisive first, "
+                     "and do not invent them.")
+    payload = {
+        "system_instruction": {"parts": [{"text": prompt}]},
+        "contents": [{"role": "user", "parts": [
+            {"text": "Read this document and extract the facts it states."},
+            {"inline_data": {"mime_type": mime, "data": base64.b64encode(doc.read_bytes()).decode()}},
+        ]}],
+        "generationConfig": {
+            "temperature": 0,
+            "responseMimeType": "application/json",
+            "responseSchema": RESPONSE_SCHEMA,
+        },
+    }
+    return _generate(payload, model, timeout, attempts)
