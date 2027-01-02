@@ -375,3 +375,11 @@ def test_no_english_leaks_into_the_hindi_case_page():
         for english in ["waiting for your confirmation", "not stated", ">candidate<", ">missing<",
                         "Remove this fact", "Reset case", "What if"]:
             assert english not in page, english
+
+
+def test_the_hindi_pages_carry_the_draft_policy_line_in_hindi():
+    with TestClient(app) as c:
+        for path in ["/?lang=hi", "/ask?lang=hi", "/clause/nfbs.c1.loss_and_age?lang=hi"]:
+            page = c.get(path).text
+            assert "ड्राफ़्ट नीति" in page, path
+            assert "demo on a draft policy" not in page, path

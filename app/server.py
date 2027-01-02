@@ -207,6 +207,7 @@ UI = {
         "state_confirmed": "confirmed", "state_candidate": "candidate",
         "state_missing": "missing", "state_conflict": "conflict",
         "try_placeholder": "value",
+        "header_sub": "Proof of eligibility · NFBS · India · demo on a draft policy",
     },
     "hi": {
         "asked": "उन्होंने क्या पूछा", "facts": "पुष्ट तथ्य", "conditions": "शर्तें, तय नियम से",
@@ -254,6 +255,7 @@ UI = {
         "state_confirmed": "पुष्ट", "state_candidate": "प्रस्तावित",
         "state_missing": "अनुपलब्ध", "state_conflict": "अंतर",
         "try_placeholder": "मान",
+        "header_sub": "पात्रता का प्रमाण · एनएफबीएस · भारत · ड्राफ़्ट नीति पर डेमो",
     },
 }
 
@@ -334,7 +336,7 @@ def page(title: str, body: str, lang: str = "en", status_code: int = 200) -> HTM
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} · Clause</title><style>{CSS}</style></head><body>
 <a class="skip" href="#main">Skip to the content</a>
-<header><h1>Clause</h1><p>Proof of eligibility · NFBS · India · demo on a draft policy</p></header>
+<header><h1>Clause</h1><p>{UI.get(lang, UI['en'])['header_sub']}</p></header>
 <main id="main">{body}</main>
 <script>{BUSY_JS}</script></body></html>""", status_code=status_code)
 
