@@ -1,0 +1,128 @@
+<!doctype html><html lang="en"><head><base href="https://clause-virid.vercel.app/"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review · Clause</title><style>
+:root { --ink:#141414; --muted:#6b6b6b; --line:#e3e1da; --paper:#fbfaf7; --green:#14532d;
+        --amber:#9a3412; --pass:#166534; --fail:#b91c1c; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--paper); color:var(--ink);
+       font-family: -apple-system, "Segoe UI", Inter, Helvetica, Arial, sans-serif; }
+header { background:var(--green); color:#fff; padding:18px 28px; }
+header h1 { margin:0; font-size:22px; letter-spacing:.2px; }
+header p { margin:4px 0 0; font-size:13px; color:#cfe8d9; }
+main { max-width:1040px; margin:0 auto; padding:28px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:20px 22px; margin-bottom:18px; }
+h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:0 0 12px; }
+.said .hi { font-size:20px; line-height:1.5; }
+.said .en { color:var(--muted); font-size:14px; margin-top:6px; }
+table { width:100%; border-collapse:collapse; }
+td, th { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); font-size:14px; vertical-align:top; }
+th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+.banner { border-radius:10px; padding:16px 20px; margin-bottom:18px; font-size:15px; }
+.banner.ok { background:#ecfdf3; border:1px solid #b7e4c7; }
+.banner.pause { background:#fff7ed; border:1px solid #fed7aa; }
+.banner.stop { background:#fef2f2; border:1px solid #fecaca; }
+.banner strong { display:block; font-size:18px; margin-bottom:4px; }
+.pill { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
+.outcome { font-weight:700; font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+.outcome.pass { color:var(--pass); } .outcome.fail { color:var(--fail); } .outcome.unknown { color:var(--amber); }
+button { font:inherit; font-size:13px; border:1px solid var(--line); background:#fff; border-radius:7px;
+         padding:5px 10px; cursor:pointer; }
+button:hover { border-color:#bbb; }
+a { color:var(--green); }
+.quote { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:13px; background:#f6f5f1;
+         border-left:3px solid var(--green); padding:10px 12px; margin:12px 0; }
+.meta { color:var(--muted); font-size:12px; }
+.pageimg { width:100%; border:1px solid var(--line); border-radius:6px; }
+.footer { color:var(--muted); font-size:12px; margin-top:22px; }
+.skip { position:absolute; left:-9999px; }
+.skip:focus { left:8px; top:8px; z-index:10; background:#fff; padding:8px 12px; border-radius:6px; }
+:focus-visible { outline:3px solid #14532d; outline-offset:2px; }
+button[aria-busy="true"] { opacity:.6; cursor:progress; }
+.msg { border-radius:8px; padding:10px 14px; font-size:14px; margin:0 0 14px; }
+.msg.bad { background:#fef2f2; border:1px solid #fecaca; }
+.table-wrap { overflow-x:auto; }
+@media (max-width: 640px) {
+  header { padding:14px 16px; }
+  header h1 { font-size:19px; }
+  main { padding:16px; }
+  .card { padding:16px; }
+  table, thead, tbody, tr, td, th { display:block; }
+  thead { display:none; }
+  tr { border-bottom:1px solid var(--line); padding:10px 0; }
+  tr:last-child { border-bottom:none; }
+  td { border:none; padding:2px 0; }
+  .said .hi { font-size:17px; }
+  .banner strong { font-size:16px; }
+}
+</style></head><body>
+<a class="skip" href="#main">Skip to the content</a>
+<header><h1>Clause</h1><p>Proof of eligibility · NFBS · India · demo on a draft policy</p></header>
+<main id="main">
+    <div class="card said"><h2>What was said</h2>
+      <div class="hi">GOVERNMENT OF INDIA
+
+RATION CARD - BELOW POVERTY LINE
+
+Card No: BPL-1234567
+
+Head of Family: Sunita Devi
+
+Address: Ward 7, Ludhiana, Punjab
+
+Members: 4
+
+Category: BPL
+
+Issued: 12-04-2024</div>
+      <div class="en">“GOVERNMENT OF INDIA
+
+RATION CARD - BELOW POVERTY LINE
+
+Card No: BPL-1234567
+
+Head of Family: Sunita Devi
+
+Address: Ward 7, Ludhiana, Punjab
+
+Members: 4
+
+Category: BPL
+
+Issued: 12-04-2024”</div>
+      <p class="meta">en · gemini-3.5-flash-lite</p>
+    </div>
+    <div class="banner pause" role="status"><strong>Nothing is decided yet</strong>
+      Confirm only the facts you know to be true. Anything left unticked is not used by the rules.</div>
+    <form method="post" action="/facts/apply">
+      <input type="hidden" name="lang" value="en">
+      <div class="card"><h2>Proposed facts</h2>
+        <div class="table-wrap"><table><thead><tr><th scope="col">Fact</th><th scope="col">Value</th><th scope="col">Use it</th></tr></thead>
+        <tbody><tr><td><label for="f_applicant_is_surviving_head">Is the applicant the surviving head of the household?</label> · needed by the rules</td>
+          <td><input id="f_applicant_is_surviving_head" name="value_applicant_is_surviving_head" value="" style="width:110px;padding:5px 8px;border:1px solid var(--line);border-radius:7px"></td>
+          <td><label><input type="checkbox" name="confirm_applicant_is_surviving_head"> confirm</label></td></tr><tr><td><label for="f_bpl_status">Is the family on the Below Poverty Line list?</label> · needed by the rules<div class='meta'>“RATION CARD - BELOW POVERTY LINE”</div></td>
+          <td><input id="f_bpl_status" name="value_bpl_status" value="yes" style="width:110px;padding:5px 8px;border:1px solid var(--line);border-radius:7px"></td>
+          <td><label><input type="checkbox" name="confirm_bpl_status"> confirm</label></td></tr><tr><td><label for="f_breadwinner_age_at_death">How old was the bread-winner at death?</label> · needed by the rules</td>
+          <td><input id="f_breadwinner_age_at_death" name="value_breadwinner_age_at_death" value="" style="width:110px;padding:5px 8px;border:1px solid var(--line);border-radius:7px"></td>
+          <td><label><input type="checkbox" name="confirm_breadwinner_age_at_death"> confirm</label></td></tr><tr><td><label for="f_breadwinner_deceased">Has the family's bread-winner died?</label> · needed by the rules</td>
+          <td><input id="f_breadwinner_deceased" name="value_breadwinner_deceased" value="" style="width:110px;padding:5px 8px;border:1px solid var(--line);border-radius:7px"></td>
+          <td><label><input type="checkbox" name="confirm_breadwinner_deceased"> confirm</label></td></tr><tr><td><label for="f_state_or_region">Which state do you live in?</label><div class='meta'>“Punjab”</div></td>
+          <td><input id="f_state_or_region" name="value_state_or_region" value="Punjab" style="width:110px;padding:5px 8px;border:1px solid var(--line);border-radius:7px"></td>
+          <td><label><input type="checkbox" name="confirm_state_or_region"> confirm</label></td></tr></tbody></table></div>
+      </div>
+      <div class="card"><h2>Questions a caseworker would ask next</h2><ol><li>Is the breadwinner deceased?</li><li>Is the applicant the surviving head of the household?</li></ol></div>
+      <p><button type="submit">Use the confirmed facts</button></p>
+    </form>
+    <p><a href="/">← back to the case</a></p></main>
+<script>
+document.addEventListener("submit", function (event) {
+  var form = event.target;
+  var buttons = form.querySelectorAll("button[type=submit]");
+  buttons.forEach(function (button) {
+    button.setAttribute("aria-busy", "true");
+    button.dataset.label = button.textContent;
+    button.textContent = "Working…";
+    button.disabled = true;
+  });
+  form.setAttribute("aria-busy", "true");
+});
+</script></body></html>

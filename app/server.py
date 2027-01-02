@@ -209,6 +209,12 @@ UI = {
         "state_missing": "missing", "state_conflict": "conflict",
         "try_placeholder": "value",
         "header_sub": "Proof of eligibility · NFBS · India · demo on a draft policy",
+        "pdf_h": "The pinned document, opened at the cited page",
+        "pdf_note": ("Page {page} of the PDF the rule was read from, in your browser's own viewer, "
+                     "so you can scroll, zoom and check the surrounding table."),
+        "pdf_open": "Open page {page} of the PDF in a new tab",
+        "highlight_note": ("The same page with the stored highlight drawn on it, exactly as the rule "
+                           "engine holds it."),
     },
     "hi": {
         "asked": "उन्होंने क्या पूछा", "facts": "पुष्ट तथ्य", "conditions": "शर्तें, तय नियम से",
@@ -258,6 +264,11 @@ UI = {
         "state_missing": "अनुपलब्ध", "state_conflict": "अंतर",
         "try_placeholder": "मान",
         "header_sub": "पात्रता का प्रमाण · एनएफबीएस · भारत · ड्राफ़्ट नीति पर डेमो",
+        "pdf_h": "तय दस्तावेज़, उद्धृत पृष्ठ पर खुला हुआ",
+        "pdf_note": ("जिस पृष्ठ से नियम पढ़ा गया, वही पृष्ठ आपके ब्राउज़र के अपने व्यूअर में, "
+                     "ताकि आप आसपास की तालिका भी देख सकें।"),
+        "pdf_open": "पृष्ठ {page} की पीडीएफ़ नए टैब में खोलें",
+        "highlight_note": "यही पृष्ठ, संग्रहित चिह्न के साथ, जैसा नियम इंजन रखता है।",
     },
 }
 
@@ -294,6 +305,7 @@ a { color:var(--green); }
          border-left:3px solid var(--green); padding:10px 12px; margin:12px 0; }
 .meta { color:var(--muted); font-size:12px; }
 .pageimg { width:100%; border:1px solid var(--line); border-radius:6px; }
+.pdfview { width:100%; height:70vh; min-height:420px; border:1px solid var(--line); border-radius:6px; background:#f6f5f1; }
 .footer { color:var(--muted); font-size:12px; margin-top:22px; }
 .skip { position:absolute; left:-9999px; }
 .skip:focus { left:8px; top:8px; z-index:10; background:#fff; padding:8px 12px; border-radius:6px; }
@@ -525,6 +537,21 @@ def reset(request: Request) -> RedirectResponse:
     return RedirectResponse("/", status_code=303)
 
 
+@app.get("/source.pdf")
+def source_pdf() -> Response:
+    """The pinned document, served as a PDF so a browser opens it at a page anchor."""
+    if not PDF.exists():  # pragma: no cover - the file ships with the repo
+        return Response("the pinned document is missing", status_code=404, media_type="text/plain")
+    return Response(
+        PDF.read_bytes(), media_type="application/pdf",
+        headers={
+            "Content-Disposition": 'inline; filename="nsap-darpg-2025.pdf"',
+            "Cache-Control": "public, max-age=3600",
+            "Accept-Ranges": "bytes",
+        },
+    )
+
+
 @app.get("/clause/{clause_id}.png")
 def clause_image(clause_id: str) -> Response:
     clause = policy.clause(clause_id)
@@ -584,7 +611,14 @@ def clause_page(clause_id: str, lang: str = "en") -> HTMLResponse:
          sha256 {src['sha256']}<br>retrieved {src['retrieved_at']}</p>
       <p><a href="/{'?lang=hi' if hi else ''}">{t['back_case']}</a></p>
     </div>
+    <div class="card"><h2>{t['pdf_h']}</h2>
+      <p class="meta">{t['pdf_note'].format(page=clause.page)}</p>
+      <iframe class="pdfview" src="/source.pdf#page={clause.page}&view=FitH"
+              title="{t['pdf_h']} - page {clause.page}" loading="lazy"></iframe>
+      <p class="meta"><a href="/source.pdf#page={clause.page}&view=FitH" target="_blank" rel="noopener">{t['pdf_open'].format(page=clause.page)}</a></p>
+    </div>
     <div class="card"><h2>{t['page_highlight']}</h2>
+      <p class="meta">{t['highlight_note']}</p>
       <img class="pageimg" src="/clause/{clause.clause_id}.png" alt="page {clause.page} with highlight">
     </div>"""
     return page("Clause", body, lang=lang)

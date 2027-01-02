@@ -453,3 +453,32 @@ def test_document_intake_speaks_hindi(client, monkeypatch):
     assert '<html lang="hi">' in review
     assert "अभी कुछ तय नहीं हुआ" in review
     assert 'name="lang" value="hi"' in review
+
+
+def test_the_pinned_pdf_is_served_for_the_browser_viewer(client):
+    r = client.get("/source.pdf")
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "application/pdf"
+    assert r.content[:5] == b"%PDF-"
+    assert "inline" in r.headers["content-disposition"]
+
+
+def test_the_clause_page_opens_the_pdf_at_the_cited_page(client):
+    page = client.get("/clause/nfbs.c1.loss_and_age").text
+    assert "/source.pdf#page=6&view=FitH" in page
+    assert "<iframe" in page
+    # the highlighted render is still there, labelled as the stored highlight
+    assert "/clause/nfbs.c1.loss_and_age.png" in page
+    assert "stored highlight" in page
+
+
+def test_the_pdf_link_follows_the_page_of_each_clause(client):
+    for clause_id, page_no in [("nfbs.c2.breadwinner_definition", 6), ("ignwps.c1.age_and_bpl", 6)]:
+        html = client.get(f"/clause/{clause_id}").text
+        assert f"#page={page_no}" in html
+
+
+def test_the_pdf_viewer_speaks_hindi(client):
+    html = client.get("/clause/nfbs.c1.loss_and_age?lang=hi").text
+    assert "तय दस्तावेज़" in html
+    assert "/source.pdf#page=6" in html
