@@ -466,10 +466,12 @@ def test_the_pinned_pdf_is_served_for_the_browser_viewer(client):
 def test_the_clause_page_opens_the_pdf_at_the_cited_page(client):
     page = client.get("/clause/nfbs.c1.loss_and_age").text
     assert "/source.pdf#page=6&view=FitH" in page
-    assert "<iframe" in page
-    # the highlighted render is still there, labelled as the stored highlight
+    assert "<iframe" in page and 'id="pdfview"' in page
+    # a browser without a PDF viewer still sees the page, as an image of the PDF page
+    assert 'id="pdffallback"' in page
     assert "/clause/nfbs.c1.loss_and_age.png" in page
     assert "stored highlight" in page
+    assert "navigator.mimeTypes" in page
 
 
 def test_the_pdf_link_follows_the_page_of_each_clause(client):
