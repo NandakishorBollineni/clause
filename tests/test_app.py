@@ -482,3 +482,24 @@ def test_the_pdf_viewer_speaks_hindi(client):
     html = client.get("/clause/nfbs.c1.loss_and_age?lang=hi").text
     assert "तय दस्तावेज़" in html
     assert "/source.pdf#page=6" in html
+
+
+def test_all_three_schemes_are_reachable_and_their_clauses_open(client):
+    page = client.get("/").text
+    for scheme in ["nsap-nfbs", "nsap-ignwps", "nsap-ignoaps"]:
+        assert f"scheme={scheme}" in page
+    # the case page for another scheme renders its own conditions, not NFBS ones
+    wps = client.get("/?scheme=nsap-ignwps").text
+    assert "Widow Pension" in wps
+    assert "one-time lumpsum assistance" not in wps
+    # every clause of every scheme resolves, and each opens the PDF at its page
+    for clause_id in ["nfbs.c1.loss_and_age", "nfbs.c2.breadwinner_definition", "nfbs.c3.payee",
+                      "ignwps.c1.age_and_bpl", "ignoaps.c1.age_and_bpl"]:
+        r = client.get(f"/clause/{clause_id}")
+        assert r.status_code == 200, clause_id
+        assert "#page=6" in r.text, clause_id
+        assert client.get(f"/clause/{clause_id}.png").status_code == 200, clause_id
+
+
+def test_an_unknown_scheme_falls_back_instead_of_failing(client):
+    assert client.get("/?scheme=not-a-scheme").status_code == 200

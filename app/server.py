@@ -24,7 +24,8 @@ from store import StoreError, new_case_id, open_store
 
 ROOT = Path(__file__).resolve().parents[1]
 PDF = ROOT / "sources" / "nsap-darpg-2025.pdf"
-POLICY_PATH = ROOT / "policies" / "nsap-nfbs.json"
+POLICY_DIR = ROOT / "policies"
+POLICY_PATH = POLICY_DIR / "nsap-nfbs.json"
 
 app = FastAPI(title="Clause")
 
@@ -56,7 +57,25 @@ async def attach_session(request: Request, call_next):
             httponly=True, samesite="lax", secure=request.url.scheme == "https",
         )
     return response
-policy = load_policy(str(POLICY_PATH))
+POLICIES = {load_policy(str(path)).scheme_id: load_policy(str(path))
+            for path in sorted(POLICY_DIR.glob("*.json"))}
+policy = POLICIES["nsap-nfbs"]
+DEFAULT_SCHEME = "nsap-nfbs"
+
+
+def scheme_policy(name: str | None):
+    """The policy for a scheme name, falling back to NFBS rather than failing."""
+    return POLICIES.get(name or DEFAULT_SCHEME, POLICIES[DEFAULT_SCHEME])
+
+
+def find_clause(clause_id: str):
+    """A clause may belong to any encoded scheme; the source document is shared."""
+    for candidate in POLICIES.values():
+        try:
+            return candidate, candidate.clause(clause_id)
+        except PolicyError:
+            continue
+    raise PolicyError(f"no clause {clause_id} in any encoded scheme")
 
 QUESTION_HI = "मेरे पति की मृत्यु हो गई है। मेरे दो बच्चे हैं। मुझे कौन सी सहायता मिल सकती है?"
 QUESTION_EN = "My husband has passed away. I have two children. What help can I get?"
@@ -155,8 +174,8 @@ def note(case_id: str, kind: str, detail: dict | None = None) -> None:
         pass
 
 
-def decision_for(fs: FactSet):
-    return evaluate(policy, fs, require_approved=False)  # demo runs on the draft policy
+def decision_for(fs: FactSet, active_policy=None):
+    return evaluate(active_policy or policy, fs, require_approved=False)  # demo runs on the draft policy
 
 
 UI = {
@@ -305,6 +324,9 @@ a { color:var(--green); }
          border-left:3px solid var(--green); padding:10px 12px; margin:12px 0; }
 .meta { color:var(--muted); font-size:12px; }
 .pageimg { width:100%; border:1px solid var(--line); border-radius:6px; }
+.schemes { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }
+.tab { font-size:13px; padding:7px 12px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--ink); text-decoration:none; }
+.tab.on { background:var(--green); border-color:var(--green); color:#fff; }
 .pdfview { width:100%; height:70vh; min-height:420px; border:1px solid var(--line); border-radius:6px; background:#f6f5f1; }
 .footer { color:var(--muted); font-size:12px; margin-top:22px; }
 .skip { position:absolute; left:-9999px; }
@@ -357,9 +379,10 @@ def page(title: str, body: str, lang: str = "en", status_code: int = 200) -> HTM
 
 
 @app.get("/", response_class=HTMLResponse)
-def index(request: Request, lang: str = "en") -> HTMLResponse:
+def index(request: Request, lang: str = "en", scheme: str = DEFAULT_SCHEME) -> HTMLResponse:
     fs = facts_for(request)
-    decision = decision_for(fs)
+    active = scheme_policy(scheme)
+    decision = decision_for(fs, active)
     hi = lang == "hi"
     t = UI["hi"] if hi else UI["en"]
     labels = FIELD_LABELS_HI if hi else FIELD_LABELS
@@ -382,19 +405,19 @@ def index(request: Request, lang: str = "en") -> HTMLResponse:
 
     cond_rows = []
     for c in decision.conditions:
-        clause = policy.clause(c.clause_id)
+        clause = active.clause(c.clause_id)
         text = c.statement
         if hi:
-            text = next((x.statement_hi for x in policy.conditions if x.condition_id == c.condition_id), None) or c.statement
+            text = next((x.statement_hi for x in active.conditions if x.condition_id == c.condition_id), None) or c.statement
         cond_rows.append(
             f"<tr><td>{text}</td>"
             f"<td><span class='outcome {c.outcome.value}'>{c.outcome.value}</span></td>"
-            f"<td><a href='/clause/{c.clause_id}{'?lang=hi' if hi else ''}'>{t['open_clause']} · p.{clause.page}</a></td></tr>")
+            f"<td><a href='/clause/{c.clause_id}?scheme={active.scheme_id}{'&lang=hi' if hi else ''}'>{t['open_clause']} · p.{clause.page}</a></td></tr>")
 
     if decision.verdict.value == "likely_eligible":
         banner = (f"<div class='banner ok' role='status'><strong>{t['eligible']}</strong>"
                   f"All required conditions pass on the confirmed facts. Benefit: one-time "
-                  f"Rs {policy.benefit.get('amount_inr', 0):,}. This is a preliminary check; only "
+                  f"Rs {active.benefit.get('amount_inr', 0):,}. This is a preliminary check; only "
                   f"the administering agency can grant it.</div>")
     elif decision.verdict.value == "likely_ineligible":
         banner = (f"<div class='banner stop' role='status'><strong>{t['ineligible']}</strong>"
@@ -422,7 +445,11 @@ def index(request: Request, lang: str = "en") -> HTMLResponse:
          {t['example_note']}</p>
     </div>"""
 
+    tabs = " ".join(
+        f"<a class='tab{' on' if key == active.scheme_id else ''}' href='/?scheme={key}{'&lang=hi' if hi else ''}'>{POLICIES[key].scheme_name}</a>"
+        for key in sorted(POLICIES))
     body = f"""
+    <nav class="schemes" aria-label="Schemes">{tabs}</nav>
     {start}
     <div class="card said"><h2>{t['asked']}</h2>
       <div class="hi">{QUESTION_HI}</div><div class="en">“{QUESTION_EN}”</div></div>
@@ -433,6 +460,7 @@ def index(request: Request, lang: str = "en") -> HTMLResponse:
       <p class="meta" style="margin-top:12px"><a href="{ask_href}">{t['ask_link']}</a> ·
          <a href="/upload{'?lang=hi' if hi else ''}">{t['upload_link']}</a></p>
       <form method="post" action="/what-if" style="margin-top:12px; display:flex; gap:8px; align-items:center">
+        <input type="hidden" name="scheme" value="{active.scheme_id}">
         <span class="meta">{t['whatif']}</span>
         <select name="field">{''.join(f"<option value='{n}'>{l}</option>" for n, l in labels.items())}</select>
         <input name="value" placeholder="{t['try_placeholder']}" style="width:90px; padding:5px 8px; border:1px solid var(--line); border-radius:7px">
@@ -461,11 +489,13 @@ def parse_value(raw: str):
 
 
 @app.post("/what-if", response_class=HTMLResponse)
-def what_if(request: Request, field: str = Form(...), value: str = Form(...)) -> HTMLResponse:
+def what_if(request: Request, field: str = Form(...), value: str = Form(...),
+            scheme: str = Form(DEFAULT_SCHEME)) -> HTMLResponse:
     """Evaluate a copy with one edited fact and show exactly which condition moved."""
     t = UI["en"]
+    active = scheme_policy(scheme)
     original_fs = facts_for(request)
-    original = decision_for(original_fs)
+    original = decision_for(original_fs, active)
     if field not in FIELD_LABELS:
         return page("What-if", f"""<div class="msg bad">There is no fact called
           <strong>{field}</strong> in this case.</div><p><a href="/">← back to the case</a></p>""",
@@ -473,7 +503,7 @@ def what_if(request: Request, field: str = Form(...), value: str = Form(...)) ->
     trial_fs = original_fs.copy()
     trial_fs.override(field, parse_value(value))
     try:
-        trial = decision_for(trial_fs)
+        trial = decision_for(trial_fs, active)
     except Exception:
         return page("What-if", f"""<div class="msg bad">The rules could not be run with
           <strong>{FIELD_LABELS[field]}</strong> set to <strong>{value}</strong>. Try a
@@ -484,7 +514,7 @@ def what_if(request: Request, field: str = Form(...), value: str = Form(...)) ->
     for c in trial.conditions:
         prev = before[c.condition_id]
         if prev.outcome.value != c.outcome.value:
-            clause = policy.clause(c.clause_id)
+            clause = active.clause(c.clause_id)
             rows.append(
                 f"<tr><td>{c.statement}</td>"
                 f"<td><span class='outcome {prev.outcome.value}'>{prev.outcome.value}</span>"
@@ -554,7 +584,7 @@ def source_pdf() -> Response:
 
 @app.get("/clause/{clause_id}.png")
 def clause_image(clause_id: str) -> Response:
-    clause = policy.clause(clause_id)
+    _, clause = find_clause(clause_id)
     # The page is pre-rendered at build time so the deployed app needs no poppler.
     prerendered = ROOT / "app" / "static" / "pages" / f"page-{clause.page}.png"
     if prerendered.exists():
@@ -586,7 +616,7 @@ def clause_image(clause_id: str) -> Response:
 @app.get("/clause/{clause_id}", response_class=HTMLResponse)
 def clause_page(clause_id: str, lang: str = "en") -> HTMLResponse:
     try:
-        clause = policy.clause(clause_id)
+        active, clause = find_clause(clause_id)
     except PolicyError:
         return page("No such clause", f"""<div class="msg bad">There is no clause
           <strong>{clause_id}</strong> in the pinned document. Every condition on the case
@@ -606,7 +636,7 @@ def clause_page(clause_id: str, lang: str = "en") -> HTMLResponse:
       {statement}
       <div class="quote" lang="en">{clause.quote}</div>
       <p class="meta">{t['quote_note']}</p>
-      <p class="meta">{t['source_page'].format(page=clause.page)} · {src['title']} · {src['publisher']}</p>
+      <p class="meta">{active.scheme_name} · {t['source_page'].format(page=clause.page)} · {src['title']} · {src['publisher']}</p>
       <p class="meta">Source: <a href="{src['url']}">{src['url']}</a><br>
          sha256 {src['sha256']}<br>retrieved {src['retrieved_at']}</p>
       <p><a href="/{'?lang=hi' if hi else ''}">{t['back_case']}</a></p>
