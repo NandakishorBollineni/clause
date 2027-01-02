@@ -202,6 +202,11 @@ UI = {
         "decisive": "decisive conditions",
         "nothing_assumed": "Nothing is assumed in the meantime.",
         "rules_cannot": "The rules cannot run to a result yet.",
+        "yes": "yes", "no": "no", "not_stated": "not stated",
+        "waiting_value": "waiting for your confirmation",
+        "state_confirmed": "confirmed", "state_candidate": "candidate",
+        "state_missing": "missing", "state_conflict": "conflict",
+        "try_placeholder": "value",
     },
     "hi": {
         "asked": "उन्होंने क्या पूछा", "facts": "पुष्ट तथ्य", "conditions": "शर्तें, तय नियम से",
@@ -244,6 +249,11 @@ UI = {
         "decisive": "निर्णायक शर्तें",
         "nothing_assumed": "इस बीच कुछ भी मान नहीं लिया गया।",
         "rules_cannot": "नियम अभी किसी नतीजे तक नहीं पहुँच सकते।",
+        "yes": "हाँ", "no": "नहीं", "not_stated": "नहीं बताया गया",
+        "waiting_value": "आपकी पुष्टि की प्रतीक्षा",
+        "state_confirmed": "पुष्ट", "state_candidate": "प्रस्तावित",
+        "state_missing": "अनुपलब्ध", "state_conflict": "अंतर",
+        "try_placeholder": "मान",
     },
 }
 
@@ -338,19 +348,21 @@ def index(request: Request, lang: str = "en") -> HTMLResponse:
     t = UI["hi"] if hi else UI["en"]
     labels = FIELD_LABELS_HI if hi else FIELD_LABELS
     rows = []
+    state_labels = {"confirmed": t["state_confirmed"], "candidate": t["state_candidate"],
+                    "missing": t["state_missing"], "conflict": t["state_conflict"]}
     for name, label in labels.items():
         fact = fs.get(name)
         value = fact.value if fact.state is FactState.CONFIRMED else None
         if fact.state is FactState.CANDIDATE:
-            shown = "waiting for your confirmation"
+            shown = t["waiting_value"]
         elif value is None:
-            shown = "not stated"
+            shown = t["not_stated"]
         else:
-            shown = "yes" if value is True else "no" if value is False else str(value)
+            shown = t["yes"] if value is True else t["no"] if value is False else str(value)
         action = ("<form method='post' action='/facts/%s/remove' style='margin:0'>"
                   "<button type='submit'>%s</button></form>" % (name, t["remove"]))
         rows.append(f"<tr><td>{label}</td><td><strong>{shown}</strong></td>"
-                    f"<td><span class='pill'>{fact.state.value}</span></td><td>{action}</td></tr>")
+                    f"<td><span class='pill'>{state_labels.get(fact.state.value, fact.state.value)}</span></td><td>{action}</td></tr>")
 
     cond_rows = []
     for c in decision.conditions:
@@ -405,8 +417,8 @@ def index(request: Request, lang: str = "en") -> HTMLResponse:
       <p class="meta" style="margin-top:12px"><a href="{ask_href}">{t['ask_link']}</a></p>
       <form method="post" action="/what-if" style="margin-top:12px; display:flex; gap:8px; align-items:center">
         <span class="meta">{t['whatif']}</span>
-        <select name="field">{''.join(f"<option value='{n}'>{l}</option>" for n, l in FIELD_LABELS.items())}</select>
-        <input name="value" placeholder="value" style="width:90px; padding:5px 8px; border:1px solid var(--line); border-radius:7px">
+        <select name="field">{''.join(f"<option value='{n}'>{l}</option>" for n, l in labels.items())}</select>
+        <input name="value" placeholder="{t['try_placeholder']}" style="width:90px; padding:5px 8px; border:1px solid var(--line); border-radius:7px">
         <button type="submit">{t['try']}</button>
       </form>
     </div>

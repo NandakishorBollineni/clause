@@ -365,3 +365,13 @@ def test_the_english_path_is_unchanged():
         assert '<html lang="en">' in page
         assert "Start with a recording" in page
         assert 'href="/ask"' in page
+
+
+def test_no_english_leaks_into_the_hindi_case_page():
+    with TestClient(app) as c:
+        c.post("/facts/apply", data={"lang": "hi", "value_breadwinner_deceased": "yes"},
+               follow_redirects=True)
+        page = c.get("/?lang=hi").text
+        for english in ["waiting for your confirmation", "not stated", ">candidate<", ">missing<",
+                        "Remove this fact", "Reset case", "What if"]:
+            assert english not in page, english
