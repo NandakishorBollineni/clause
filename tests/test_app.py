@@ -316,3 +316,52 @@ def test_a_ticked_fact_is_confirmed_and_an_unticked_one_is_not():
         assert "waiting for your confirmation" in page
         assert "children_count" in page
         assert c.get("/api/case").json()["verdict"] == "needs_review"
+
+
+def test_the_hindi_path_runs_end_to_end(monkeypatch):
+    """A Hindi question goes recording -> review -> case -> clause with no English gap."""
+    from app import server as server_module
+
+    monkeypatch.setattr(server_module, "extract_from_audio",
+                        lambda path, required_fields=None: _fake_extraction())
+    with TestClient(app) as c:
+        # the ask page offers the recording in Hindi and carries the language forward
+        ask = c.get("/ask?lang=hi").text
+        assert '<html lang="hi">' in ask
+        assert "प्रश्न रिकॉर्ड करें" in ask or "योजना के बारे में पूछें" in ask
+        assert 'name="lang" value="hi"' in ask
+
+        review = c.post("/ask", data={"lang": "hi"},
+                        files={"audio": ("q.wav", b"RIFF....", "audio/wav")}).text
+        assert '<html lang="hi">' in review
+        assert "अभी कुछ तय नहीं हुआ" in review          # nothing is decided yet
+        assert "पुष्टि करें" in review                    # confirm
+        assert 'name="lang" value="hi"' in review
+        # the labels are Hindi, the spoken quote stays in the words that were said
+        assert "क्या परिवार के कमाने वाले की मृत्यु हो गई है?" in review
+
+        # applying without ticking keeps the case paused, in Hindi, and names the fact in Hindi
+        case = c.post("/facts/apply", data={
+            "lang": "hi",
+            "value_breadwinner_deceased": "yes",
+            "value_breadwinner_age_at_death": "45",
+        }, follow_redirects=True).text
+        assert '<html lang="hi">' in case
+        assert "रुका हुआ, कुछ तय नहीं" in case            # paused
+        assert "आपकी पुष्टि की प्रतीक्षा" in case           # waiting for your confirmation
+        assert "मृत्यु के समय कमाने वाले की उम्र" in case   # the fact named in Hindi
+        assert "संभवतः पात्र" not in case                  # never "likely eligible"
+
+        # the clause page is Hindi too, with the English source quoted as printed
+        clause = c.get("/clause/nfbs.c1.loss_and_age?lang=hi").text
+        assert '<html lang="hi">' in clause
+        assert "धारा" in clause
+        assert "Bereaved households that have lost the bread-winner" in clause
+
+
+def test_the_english_path_is_unchanged():
+    with TestClient(app) as c:
+        page = c.get("/").text
+        assert '<html lang="en">' in page
+        assert "Start with a recording" in page
+        assert 'href="/ask"' in page

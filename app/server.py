@@ -166,6 +166,42 @@ UI = {
         "fact": "Fact", "remove": "Remove this fact", "reset": "Reset case", "whatif": "What if", "try": "Try it",
         "eligible": "Likely eligible", "ineligible": "Likely ineligible", "paused": "Paused, nothing decided",
         "open_clause": "open clause", "language": "हिंदी",
+        "ask_h": "Ask about a scheme",
+        "ask_intro": ("Record the question in Hindi or English and Clause will transcribe it, propose "
+                      "the facts it hears, and ask you to confirm each one before any rule runs. "
+                      "Nothing is decided from a recording on its own."),
+        "ask_label": "Your recording (wav or mp3, under 4 MB, up to a minute)",
+        "ask_button": "Transcribe and review the facts",
+        "ask_note": ("The recording is sent to Google's Gemini API to be transcribed, and is not kept "
+                     "after the request. If the service is unavailable, the case can still be filled "
+                     "in by hand from the case page."),
+        "back_case": "← back to the case",
+        "said_h": "What was said",
+        "nothing_yet": "Nothing is decided yet",
+        "nothing_yet_body": ("Confirm only the facts you know to be true. Anything left unticked is "
+                             "not used by the rules."),
+        "proposed": "Proposed facts",
+        "use_it": "Use it",
+        "confirm": "confirm",
+        "needed_by_rules": " · needed by the rules",
+        "questions_h": "Questions a caseworker would ask next",
+        "none": "None.",
+        "apply_btn": "Use the confirmed facts",
+        "clause_h": "Clause",
+        "source_page": "Page {page} of the pinned document",
+        "page_highlight": "The page, with the stored highlight",
+        "quote_note": "The source document is in English; the quote is shown exactly as printed.",
+        "ask_record": "Record a question",
+        "load_example": "load the worked example",
+        "start_h": "Start with a recording, or with the worked example",
+        "start_body": "Nothing has been stated about anyone yet, so the rules have nothing to run on.",
+        "example_note": "(a widow with two children, as recorded in Hindi).",
+        "ask_link": "Ask with a recording instead of typing",
+        "waiting": "waiting for your confirmation",
+        "needed": "needed but not stated",
+        "decisive": "decisive conditions",
+        "nothing_assumed": "Nothing is assumed in the meantime.",
+        "rules_cannot": "The rules cannot run to a result yet.",
     },
     "hi": {
         "asked": "उन्होंने क्या पूछा", "facts": "पुष्ट तथ्य", "conditions": "शर्तें, तय नियम से",
@@ -173,6 +209,41 @@ UI = {
         "fact": "तथ्य", "remove": "यह तथ्य हटाएँ", "reset": "फिर से शुरू करें", "whatif": "क्या हो अगर", "try": "देखें",
         "eligible": "संभवतः पात्र", "ineligible": "संभवतः अपात्र", "paused": "रुका हुआ, कुछ तय नहीं",
         "open_clause": "धारा खोलें", "language": "English",
+        "ask_h": "योजना के बारे में पूछें",
+        "ask_intro": ("प्रश्न हिंदी या अंग्रेज़ी में रिकॉर्ड करें। क्लॉज़ उसे लिखकर, जो तथ्य सुनता है उन्हें "
+                      "सुझाएगा, और कोई भी नियम चलने से पहले हर तथ्य की पुष्टि आपसे माँगेगा। "
+                      "सिर्फ़ रिकॉर्डिंग से कुछ तय नहीं होता।"),
+        "ask_label": "आपकी रिकॉर्डिंग (wav या mp3, 4 MB से कम, एक मिनट तक)",
+        "ask_button": "लिखकर तथ्य दिखाएँ",
+        "ask_note": ("रिकॉर्डिंग सिर्फ़ लिखने के लिए Google के Gemini API को भेजी जाती है और अनुरोध के बाद "
+                     "नहीं रखी जाती। सेवा उपलब्ध न हो तो मामला हाथ से भी भरा जा सकता है।"),
+        "back_case": "← मामले पर वापस",
+        "said_h": "उन्होंने क्या कहा",
+        "nothing_yet": "अभी कुछ तय नहीं हुआ",
+        "nothing_yet_body": ("सिर्फ़ वही तथ्य पुष्टि करें जो आप जानते हैं सही हैं। बिना पुष्टि वाला तथ्य "
+                             "नियमों में नहीं जाता।"),
+        "proposed": "सुझाए गए तथ्य",
+        "use_it": "इस्तेमाल करें",
+        "confirm": "पुष्टि करें",
+        "needed_by_rules": " · नियम के लिए ज़रूरी",
+        "questions_h": "आगे क्या पूछा जाएगा",
+        "none": "कोई नहीं।",
+        "apply_btn": "पुष्टि किए तथ्य इस्तेमाल करें",
+        "clause_h": "धारा",
+        "source_page": "तय दस्तावेज़ का पृष्ठ {page}",
+        "page_highlight": "पृष्ठ, चिह्नित भाग के साथ",
+        "quote_note": "स्रोत दस्तावेज़ अंग्रेज़ी में है; उद्धरण वैसा ही दिखाया गया है जैसा छपा है।",
+        "ask_record": "प्रश्न रिकॉर्ड करें",
+        "load_example": "उदाहरण देखें",
+        "start_h": "रिकॉर्डिंग से शुरू करें, या उदाहरण देखें",
+        "start_body": "किसी के बारे में अभी कुछ नहीं कहा गया, इसलिए नियमों के पास चलाने को कुछ नहीं है।",
+        "example_note": "(एक विधवा, दो बच्चे, जैसा हिंदी में रिकॉर्ड किया गया)।",
+        "ask_link": "टाइप करने के बजाय रिकॉर्डिंग से पूछें",
+        "waiting": "आपकी पुष्टि की प्रतीक्षा",
+        "needed": "ज़रूरी, पर कहा नहीं गया",
+        "decisive": "निर्णायक शर्तें",
+        "nothing_assumed": "इस बीच कुछ भी मान नहीं लिया गया।",
+        "rules_cannot": "नियम अभी किसी नतीजे तक नहीं पहुँच सकते।",
     },
 }
 
@@ -290,7 +361,7 @@ def index(request: Request, lang: str = "en") -> HTMLResponse:
         cond_rows.append(
             f"<tr><td>{text}</td>"
             f"<td><span class='outcome {c.outcome.value}'>{c.outcome.value}</span></td>"
-            f"<td><a href='/clause/{c.clause_id}'>{t['open_clause']} · p.{clause.page}</a></td></tr>")
+            f"<td><a href='/clause/{c.clause_id}{'?lang=hi' if hi else ''}'>{t['open_clause']} · p.{clause.page}</a></td></tr>")
 
     if decision.verdict.value == "likely_eligible":
         banner = (f"<div class='banner ok' role='status'><strong>{t['eligible']}</strong>"
@@ -302,24 +373,25 @@ def index(request: Request, lang: str = "en") -> HTMLResponse:
                   f"Decisive condition: {', '.join(decision.decisive_conditions)}. "
                   f"Reason codes: {', '.join(decision.reason_codes)}.</div>")
     else:
+        names = FIELD_LABELS_HI if hi else FIELD_LABELS
         parts = []
         if decision.unconfirmed_fields:
-            parts.append("waiting for your confirmation: " + ", ".join(decision.unconfirmed_fields))
+            parts.append(t["waiting"] + ": " + ", ".join(names.get(f, f) for f in decision.unconfirmed_fields))
         if decision.missing_fields:
-            parts.append("needed but not stated: " + ", ".join(decision.missing_fields))
+            parts.append(t["needed"] + ": " + ", ".join(names.get(f, f) for f in decision.missing_fields))
         if not parts:
-            parts.append("decisive conditions: " + ", ".join(decision.decisive_conditions))
+            parts.append(t["decisive"] + ": " + ", ".join(decision.decisive_conditions))
         banner = (f"<div class='banner pause' role='status'><strong>{t['paused']}</strong>"
-                  f"The rules cannot run to a result yet. " + "; ".join(parts) +
-                  ". Nothing is assumed in the meantime.</div>")
+                  + t["rules_cannot"] + " " + "; ".join(parts) + ". " + t["nothing_assumed"] + "</div>")
 
     empty = not any(fs.get(name).state is FactState.CONFIRMED for name in FIELD_LABELS)
+    ask_href = "/ask?lang=hi" if hi else "/ask"
     start = "" if not empty else f"""
-    <div class="card"><h2>Start with a recording, or with the worked example</h2>
-      <p>Nothing has been stated about anyone yet, so the rules have nothing to run on.</p>
-      <p><a href="/ask"><strong>Record a question</strong></a> and confirm what it heard, or
-         <form method="post" action="/example" style="display:inline"><button type="submit">load the worked example</button></form>
-         (a widow with two children, as recorded in Hindi).</p>
+    <div class="card"><h2>{t['start_h']}</h2>
+      <p>{t['start_body']}</p>
+      <p><a href="{ask_href}"><strong>{t['ask_record']}</strong></a>
+         <form method="post" action="/example" style="display:inline"><button type="submit">{t['load_example']}</button></form>
+         {t['example_note']}</p>
     </div>"""
 
     body = f"""
@@ -330,7 +402,7 @@ def index(request: Request, lang: str = "en") -> HTMLResponse:
     <div class="card"><h2>{t['facts']}</h2>
       <div class="table-wrap"><table><thead><tr><th scope="col">{t['fact']}</th><th scope="col">{t['value']}</th><th scope="col">{t['state']}</th><th scope="col"><span class="visually-hidden"></span></th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
       <form method="post" action="/reset" style="margin-top:14px"><button type="submit">{t['reset']}</button></form>
-      <p class="meta" style="margin-top:12px"><a href="/ask">Ask with a recording instead of typing</a></p>
+      <p class="meta" style="margin-top:12px"><a href="{ask_href}">{t['ask_link']}</a></p>
       <form method="post" action="/what-if" style="margin-top:12px; display:flex; gap:8px; align-items:center">
         <span class="meta">{t['whatif']}</span>
         <select name="field">{''.join(f"<option value='{n}'>{l}</option>" for n, l in FIELD_LABELS.items())}</select>
@@ -468,7 +540,7 @@ def clause_image(clause_id: str) -> Response:
 
 
 @app.get("/clause/{clause_id}", response_class=HTMLResponse)
-def clause_page(clause_id: str) -> HTMLResponse:
+def clause_page(clause_id: str, lang: str = "en") -> HTMLResponse:
     try:
         clause = policy.clause(clause_id)
     except PolicyError:
@@ -477,18 +549,28 @@ def clause_page(clause_id: str) -> HTMLResponse:
           page links to one that exists.</div><p><a href="/">← back to the case</a></p>""",
                     status_code=404)
     src = policy.source
+    hi = lang == "hi"
+    t = UI["hi"] if hi else UI["en"]
+    statement = ""
+    if hi:
+        for condition in policy.conditions:
+            if condition.clause_id == clause.clause_id:
+                statement = f"<p>{condition.statement_hi}</p>"
+                break
     body = f"""
-    <div class="card"><h2>Clause {clause.clause_id}</h2>
-      <div class="quote">{clause.quote}</div>
-      <p class="meta">Page {clause.page} of the pinned document · {src['title']} · {src['publisher']}</p>
+    <div class="card"><h2>{t['clause_h']} {clause.clause_id}</h2>
+      {statement}
+      <div class="quote" lang="en">{clause.quote}</div>
+      <p class="meta">{t['quote_note']}</p>
+      <p class="meta">{t['source_page'].format(page=clause.page)} · {src['title']} · {src['publisher']}</p>
       <p class="meta">Source: <a href="{src['url']}">{src['url']}</a><br>
          sha256 {src['sha256']}<br>retrieved {src['retrieved_at']}</p>
-      <p><a href="/">← back to the case</a></p>
+      <p><a href="/{'?lang=hi' if hi else ''}">{t['back_case']}</a></p>
     </div>
-    <div class="card"><h2>The page, with the stored highlight</h2>
+    <div class="card"><h2>{t['page_highlight']}</h2>
       <img class="pageimg" src="/clause/{clause.clause_id}.png" alt="page {clause.page} with highlight">
     </div>"""
-    return page("Clause", body)
+    return page("Clause", body, lang=lang)
 
 
 @app.exception_handler(Exception)
@@ -507,45 +589,49 @@ def required_fields() -> list[str]:
     return sorted({name for condition in policy.conditions for name in condition.fields})
 
 
-def ask_page(message: str = "", bad: bool = False) -> HTMLResponse:
+def ask_page(message: str = "", bad: bool = False, lang: str = "en") -> HTMLResponse:
+    t = UI["hi"] if lang == "hi" else UI["en"]
     note = f"<div class='msg bad'>{message}</div>" if message and bad else (
         f"<div class='msg'>{message}</div>" if message else "")
     body = f"""
     {note}
-    <div class="card"><h2>Ask about a scheme</h2>
-      <p>Record the question in Hindi or English and Clause will transcribe it, propose
-         the facts it hears, and ask you to confirm each one before any rule runs.
-         Nothing is decided from a recording on its own.</p>
+    <div class="card"><h2>{t['ask_h']}</h2>
+      <p>{t['ask_intro']}</p>
       <form method="post" action="/ask" enctype="multipart/form-data">
-        <p><label for="audio"><strong>Your recording</strong> (wav or mp3, under 4 MB, up to a minute)</label><br>
+        <input type="hidden" name="lang" value="{lang}">
+        <p><label for="audio"><strong>{t['ask_label']}</strong></label><br>
         <input id="audio" name="audio" type="file" accept="audio/*" required></p>
-        <p><button type="submit">Transcribe and review the facts</button></p>
+        <p><button type="submit">{t['ask_button']}</button></p>
       </form>
-      <p class="meta">The recording is sent to Google's Gemini API to be transcribed, and is
-         not kept after the request. If the service is unavailable, the case can still be
-         filled in by hand from the case page.</p>
+      <p class="meta">{t['ask_note']}</p>
     </div>
-    <p><a href="/">← back to the case</a></p>"""
-    return page("Ask", body)
+    <p><a href="/{'?lang=hi' if lang == 'hi' else ''}">{t['back_case']}</a></p>"""
+    return page("Ask", body, lang=lang)
 
 
 @app.get("/ask", response_class=HTMLResponse)
-def ask_form() -> HTMLResponse:
-    return ask_page()
+def ask_form(lang: str = "en") -> HTMLResponse:
+    return ask_page(lang="hi" if lang == "hi" else "en")
 
 
 @app.post("/ask", response_class=HTMLResponse)
-async def ask(request: Request, audio: UploadFile = File(...)) -> HTMLResponse:
+async def ask(request: Request, audio: UploadFile = File(...), lang: str = Form("en")) -> HTMLResponse:
     """One recording in, a review of candidate facts out. Never a decision."""
+    lang = "hi" if lang == "hi" else "en"
+    t = UI["hi"] if lang == "hi" else UI["en"]
     data = await audio.read()
     if not data:
-        return ask_page("That file was empty, so there was nothing to transcribe.", bad=True)
+        return ask_page("That file was empty, so there was nothing to transcribe." if lang == "en"
+                        else "फ़ाइल खाली थी, इसलिए लिखने को कुछ नहीं था।", bad=True, lang=lang)
     if len(data) > MAX_UPLOAD:
         return ask_page("That recording is over the 4 MB limit this deployment accepts. "
-                        "Trim it to under a minute and try again.", bad=True)
+                        "Trim it to under a minute and try again." if lang == "en" else
+                        "रिकॉर्डिंग 4 MB की सीमा से बड़ी है। एक मिनट से छोटी करके फिर कोशिश करें।",
+                        bad=True, lang=lang)
     suffix = Path(audio.filename or "question.wav").suffix.lower()
     if suffix not in {".wav", ".mp3", ".mpeg", ".m4a", ".ogg"}:
-        return ask_page("Clause takes wav, mp3, m4a or ogg audio.", bad=True)
+        return ask_page("Clause takes wav, mp3, m4a or ogg audio." if lang == "en"
+                        else "क्लॉज़ wav, mp3, m4a या ogg ऑडियो लेता है।", bad=True, lang=lang)
 
     import tempfile
     tmp = Path(tempfile.mkstemp(suffix=suffix)[1])
@@ -555,14 +641,19 @@ async def ask(request: Request, audio: UploadFile = File(...)) -> HTMLResponse:
     except ExtractionError as exc:
         # A missing key or an exhausted quota must never look like a decision.
         reason = str(exc)
-        if "GEMINI_API_KEY" in reason:
+        if lang == "hi":
+            message = ("लिखने की सेवा इस डिप्लॉयमेंट पर सेट नहीं है, इसलिए रिकॉर्डिंग पढ़ी नहीं जा सकी। "
+                       "मामला हाथ से भरा जा सकता है।" if "GEMINI_API_KEY" in reason else
+                       "लिखने की सेवा ने अभी जवाब नहीं दिया, इसलिए रिकॉर्डिंग पढ़ी नहीं जा सकी। कुछ नहीं "
+                       "बदला। एक मिनट बाद फिर कोशिश करें, या तथ्य हाथ से भरें।")
+        elif "GEMINI_API_KEY" in reason:
             message = ("The transcription service is not configured on this deployment, so the "
                        "recording could not be read. The case can still be filled in by hand.")
         else:
             message = ("The transcription service did not answer just now, so the recording "
                        "could not be read. Nothing was changed. Try again in a minute, or fill "
                        "the facts in by hand.")
-        return ask_page(message, bad=True)
+        return ask_page(message, bad=True, lang=lang)
     finally:
         tmp.unlink(missing_ok=True)
 
@@ -573,30 +664,32 @@ async def ask(request: Request, audio: UploadFile = File(...)) -> HTMLResponse:
             continue
         value = "" if f.value is None else ("yes" if f.value is True else "no" if f.value is False else str(f.value))
         quote = f"<div class='meta'>“{f.spoken_quote}”</div>" if f.spoken_quote else ""
-        required = " · needed by the rules" if f.required else ""
-        rows.append(f"""<tr><td><label for="f_{f.field}">{f.label_en}</label>{required}{quote}</td>
+        required = t["needed_by_rules"] if f.required else ""
+        label = f.label_hi if lang == "hi" else f.label_en
+        rows.append(f"""<tr><td><label for="f_{f.field}">{label}</label>{required}{quote}</td>
           <td><input id="f_{f.field}" name="value_{f.field}" value="{value}" style="width:110px;padding:5px 8px;border:1px solid var(--line);border-radius:7px"></td>
-          <td><label><input type="checkbox" name="confirm_{f.field}"> confirm</label></td></tr>""")
+          <td><label><input type="checkbox" name="confirm_{f.field}"> {t['confirm']}</label></td></tr>""")
 
-    questions = "".join(f"<li>{q}</li>" for q in review.questions) or "<li>None.</li>"
+    questions = "".join(f"<li>{q}</li>" for q in review.questions) or f"<li>{t['none']}</li>"
     body = f"""
-    <div class="card said"><h2>What was said</h2>
+    <div class="card said"><h2>{t['said_h']}</h2>
       <div class="hi">{extraction.transcript_original}</div>
       <div class="en">“{extraction.transcript_english}”</div>
-      <p class="meta">Detected {extraction.detected_language} · transcribed by {extraction.model}</p>
+      <p class="meta">{extraction.detected_language} · {extraction.model}</p>
     </div>
-    <div class="banner pause" role="status"><strong>Nothing is decided yet</strong>
-      Confirm only the facts you know to be true. Anything left unticked is not used by the rules.</div>
+    <div class="banner pause" role="status"><strong>{t['nothing_yet']}</strong>
+      {t['nothing_yet_body']}</div>
     <form method="post" action="/facts/apply">
-      <div class="card"><h2>Proposed facts</h2>
-        <div class="table-wrap"><table><thead><tr><th scope="col">Fact</th><th scope="col">Value</th><th scope="col">Use it</th></tr></thead>
+      <input type="hidden" name="lang" value="{lang}">
+      <div class="card"><h2>{t['proposed']}</h2>
+        <div class="table-wrap"><table><thead><tr><th scope="col">{t['fact']}</th><th scope="col">{t['value']}</th><th scope="col">{t['use_it']}</th></tr></thead>
         <tbody>{''.join(rows)}</tbody></table></div>
       </div>
-      <div class="card"><h2>Questions a caseworker would ask next</h2><ol>{questions}</ol></div>
-      <p><button type="submit">Use the confirmed facts</button></p>
+      <div class="card"><h2>{t['questions_h']}</h2><ol>{questions}</ol></div>
+      <p><button type="submit">{t['apply_btn']}</button></p>
     </form>
-    <p><a href="/">← back to the case</a></p>"""
-    return page("Review", body)
+    <p><a href="/{'?lang=hi' if lang == 'hi' else ''}">{t['back_case']}</a></p>"""
+    return page("Review", body, lang=lang)
 
 
 @app.post("/facts/apply")
@@ -626,7 +719,8 @@ async def apply_facts(request: Request) -> RedirectResponse:
     persist(request.state.case_id, facts)
     note(request.state.case_id, "facts_from_recording",
          {"confirmed": applied, "waiting_for_confirmation": left_unconfirmed})
-    return RedirectResponse("/", status_code=303)
+    lang = str(form.get("lang") or "en")
+    return RedirectResponse("/?lang=hi" if lang == "hi" else "/", status_code=303)
 
 
 @app.get("/api/health")
